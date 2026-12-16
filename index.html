@@ -101,6 +101,25 @@
             box-shadow: 0 0 0 3px #4f46e5, 0 6px 12px rgba(79, 70, 229, 0.25);
         }
 
+        /* กรอบตารางเล็ง 3x3 สำหรับกล้องสแกนสีรูบิคจริง */
+        .scan-reticle-cell {
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            box-shadow: inset 0 0 8px rgba(15, 23, 42, 0.35), 0 0 6px rgba(15, 23, 42, 0.35);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .scan-live-dot {
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+            transition: background-color 0.12s ease;
+        }
+
         /* แอนิเมชันพลุฉลองเมื่อแก้สำเร็จ */
         @keyframes confettiFall {
             0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
@@ -227,20 +246,23 @@
                             ปัดบนลูกบาศก์เพื่อบิดหมุน หรือกดขอคำใบ้ได้เลย!
                         </p>
                     </div>
-                    <div class="grid grid-cols-5 gap-1.5">
-                        <button onclick="showHint()" class="btn-game py-2 px-1.5 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-slate-900 font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1">
+                    <div class="grid grid-cols-6 gap-1.5">
+                        <button onclick="showHint()" class="btn-game py-2 px-1 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-slate-900 font-bold text-[10px] sm:text-xs flex items-center justify-center gap-0.5">
                             <span>💡</span><span>คำใบ้</span>
                         </button>
-                        <button onclick="doOneSolveStep()" class="btn-game py-2 px-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1">
+                        <button onclick="doOneSolveStep()" class="btn-game py-2 px-1 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-0.5">
                             <span>▶️</span><span>1 ขั้น</span>
                         </button>
-                        <button onclick="optimizeCurrentCubePro()" class="btn-game py-2 px-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1">
+                        <button id="fs-btn-auto" onclick="toggleAutoSolve()" class="btn-game py-2 px-1 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-0.5">
+                            <span>✨</span><span>ออโต้</span>
+                        </button>
+                        <button onclick="optimizeCurrentCubePro()" class="btn-game py-2 px-1 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-0.5">
                             <span>🧠</span><span>เซียน</span>
                         </button>
-                        <button onclick="undoLastMove()" class="btn-game py-2 px-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1">
+                        <button onclick="undoLastMove()" class="btn-game py-2 px-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[10px] sm:text-xs flex items-center justify-center gap-0.5">
                             <span>↩️</span><span>ย้อน</span>
                         </button>
-                        <button onclick="resetCamera()" class="btn-game py-2 px-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1">
+                        <button onclick="resetCamera()" class="btn-game py-2 px-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] sm:text-xs flex items-center justify-center gap-0.5">
                             <span>🎥</span><span>มุมเดิม</span>
                         </button>
                     </div>
@@ -334,9 +356,85 @@
                             </div>
                         </div>
 
-                        <!-- ความเร็วการหมุน -->
+                        <!-- แถบสถานะนับถอยหลังขณะหมุน Auto -->
+                        <div id="auto-status-bar" class="hidden bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-2.5 flex flex-col gap-1.5">
+                            <div class="flex items-center justify-between text-xs font-bold text-indigo-900 gap-2">
+                                <span id="auto-status-label">✨ กำลังหมุนออโต้...</span>
+                                <span id="auto-countdown-text" class="px-2 py-0.5 rounded-lg bg-indigo-600 text-white tabular-nums">0.0 วิ</span>
+                            </div>
+                            <div class="w-full h-2 bg-indigo-200/80 rounded-full overflow-hidden">
+                                <div id="auto-progress-fill" class="h-full bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-400 transition-all duration-75" style="width: 0%;"></div>
+                            </div>
+                        </div>
+
+                        <!-- กล่องตั้งค่าเวลาปุ่ม Auto (กำหนดเวลาต่อครั้ง / โหมด Speed เวลารวม 1 วิ - 10 นาที) -->
+                        <div class="pt-2 border-t border-slate-100 flex flex-col gap-2">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <span class="text-xs font-bold text-slate-600">⏱️ ตั้งค่าเวลาปุ่ม Auto:</span>
+                                <div class="flex bg-slate-100 p-1 rounded-xl gap-1">
+                                    <button id="auto-mode-step" onclick="setAutoMode('per_step')"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-sm transition-all">
+                                        ⏱️ เวลา/ครั้ง
+                                    </button>
+                                    <button id="auto-mode-speed" onclick="setAutoMode('speed_total')"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:bg-white/80 transition-all">
+                                        ⚡ Speed เวลารวม
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- โหมด A: กำหนดเวลาต่อการหมุนแต่ละครั้ง (เช่น 5 วินาที) -->
+                            <div id="auto-config-step" class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 flex flex-col gap-2">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <span class="text-[11px] font-bold text-slate-600">หมุน 1 ครั้งทุกๆ:</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <input id="input-step-sec" type="number" min="0.2" max="60" step="0.5" value="2"
+                                            onchange="setAutoStepSeconds(this.value)"
+                                            class="w-16 px-2 py-1 rounded-xl border border-indigo-300 bg-white text-center text-xs font-bold text-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                                        <span class="text-xs font-bold text-slate-600">วินาที</span>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-5 gap-1">
+                                    <button onclick="setAutoStepSeconds(0.5)" data-step-preset="0.5" class="step-preset-btn py-1 rounded-xl text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50">0.5 วิ</button>
+                                    <button onclick="setAutoStepSeconds(1)" data-step-preset="1" class="step-preset-btn py-1 rounded-xl text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50">1 วิ</button>
+                                    <button onclick="setAutoStepSeconds(2)" data-step-preset="2" class="step-preset-btn py-1 rounded-xl text-[11px] font-bold bg-indigo-600 border border-indigo-600 text-white">2 วิ</button>
+                                    <button onclick="setAutoStepSeconds(5)" data-step-preset="5" class="step-preset-btn py-1 rounded-xl text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50">5 วิ</button>
+                                    <button onclick="setAutoStepSeconds(10)" data-step-preset="10" class="step-preset-btn py-1 rounded-xl text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50">10 วิ</button>
+                                </div>
+                            </div>
+
+                            <!-- โหมด B: Speed กำหนดเวลารวมตั้งแต่ 1 วินาที - 10 นาที -->
+                            <div id="auto-config-speed" class="hidden bg-amber-50/70 border border-amber-200 rounded-2xl p-2.5 flex-col gap-2">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <span class="text-[11px] font-bold text-amber-900">⚡ แก้จบภายในเวลา (1 วิ – 10 นาที):</span>
+                                    <div class="flex items-center gap-1">
+                                        <input id="input-speed-min" type="number" min="0" max="10" step="1" value="0"
+                                            onchange="syncAutoTotalFromInputs()"
+                                            class="w-12 px-1.5 py-1 rounded-xl border border-amber-300 bg-white text-center text-xs font-bold text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                                        <span class="text-[11px] font-bold text-amber-800">นาที</span>
+                                        <input id="input-speed-sec" type="number" min="0" max="59" step="1" value="10"
+                                            onchange="syncAutoTotalFromInputs()"
+                                            class="w-12 px-1.5 py-1 rounded-xl border border-amber-300 bg-white text-center text-xs font-bold text-amber-900 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                                        <span class="text-[11px] font-bold text-amber-800">วิ</span>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-6 gap-1">
+                                    <button onclick="setAutoTotalSeconds(1)" data-speed-preset="1" class="speed-preset-btn py-1 rounded-xl text-[10px] font-bold bg-white border border-amber-200 text-amber-900 hover:bg-amber-100">1 วิ</button>
+                                    <button onclick="setAutoTotalSeconds(5)" data-speed-preset="5" class="speed-preset-btn py-1 rounded-xl text-[10px] font-bold bg-white border border-amber-200 text-amber-900 hover:bg-amber-100">5 วิ</button>
+                                    <button onclick="setAutoTotalSeconds(10)" data-speed-preset="10" class="speed-preset-btn py-1 rounded-xl text-[10px] font-bold bg-amber-500 border border-amber-500 text-white">10 วิ</button>
+                                    <button onclick="setAutoTotalSeconds(60)" data-speed-preset="60" class="speed-preset-btn py-1 rounded-xl text-[10px] font-bold bg-white border border-amber-200 text-amber-900 hover:bg-amber-100">1 นาที</button>
+                                    <button onclick="setAutoTotalSeconds(300)" data-speed-preset="300" class="speed-preset-btn py-1 rounded-xl text-[10px] font-bold bg-white border border-amber-200 text-amber-900 hover:bg-amber-100">5 นาที</button>
+                                    <button onclick="setAutoTotalSeconds(600)" data-speed-preset="600" class="speed-preset-btn py-1 rounded-xl text-[10px] font-bold bg-white border border-amber-200 text-amber-900 hover:bg-amber-100">10 นาที</button>
+                                </div>
+                                <div id="auto-speed-pace-hint" class="text-[11px] text-amber-800 font-medium">
+                                    ระบบจะคำนวณจังหวะหมุนออโต้อัตโนมัติให้แก้จบพอดีใน 10 วินาที
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ความเร็วการหมุนตอนปัดด้วยมือ -->
                         <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                            <span class="text-xs font-bold text-slate-500">🐢 ความเร็วการหมุน:</span>
+                            <span class="text-xs font-bold text-slate-500">🐢 ความเร็วการบิดลูกบาศก์:</span>
                             <div class="flex gap-1.5">
                                 <button id="spd-slow" onclick="setAnimSpeed('slow')" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-100">
                                     ช้ามาก
@@ -396,6 +494,13 @@
 
                     <!-- ==================== แท็บ 3: แก้ของจริง (กรอกสีครบ 6 ด้าน) ==================== -->
                     <div id="panel-real" class="hidden flex-col gap-3">
+                        <!-- ปุ่มเปิดกล้องสแกนสีรูบิคจริงทั้ง 6 ด้าน -->
+                        <button onclick="openCameraScanner()"
+                            class="btn-game w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 via-sky-500 to-cyan-500 hover:from-indigo-700 hover:to-cyan-600 text-white font-kid font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md">
+                            <span class="text-xl">📷</span>
+                            <span>เปิดกล้องสแกนสีรูบิคจริง (6 ด้าน)</span>
+                        </button>
+
                         <!-- แถบความคืบหน้าการระบายสีครบ 54 ช่อง -->
                         <div class="bg-indigo-50/90 border border-indigo-200 rounded-2xl p-2.5">
                             <div class="flex items-center justify-between text-xs font-bold text-indigo-900 mb-1.5">
@@ -479,6 +584,112 @@
         </main>
     </div>
 
+    <!-- ==================== โมดัลกล้องสแกนสีรูบิคจริง (Camera Color Scanner) ==================== -->
+    <div id="camera-scanner-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border-2 border-indigo-200 overflow-hidden my-auto flex flex-col max-h-[96vh]">
+            <!-- ส่วนหัวของโมดัล -->
+            <div class="bg-gradient-to-r from-indigo-600 to-sky-500 text-white px-4 py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">📷</span>
+                    <div>
+                        <h3 class="font-kid font-bold text-base sm:text-lg leading-tight">สแกนสีรูบิคจริงด้วยกล้อง</h3>
+                        <p id="scan-progress-subtitle" class="text-[11px] text-indigo-100">สแกนแล้ว 0 / 6 ด้าน • จัดหน้าลูกบาศก์ให้อยู่ในกรอบ 3×3</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="switchCameraFacing()" title="สลับกล้องหน้า/หลัง"
+                        class="btn-game px-2.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold">
+                        🔄 สลับกล้อง
+                    </button>
+                    <button onclick="closeCameraScanner()" title="ปิดหน้าต่างกล้อง"
+                        class="btn-game w-8 h-8 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-sm flex items-center justify-center">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <!-- เนื้อหากล้องสแกน -->
+            <div class="p-3 sm:p-4 overflow-y-auto flex flex-col gap-3">
+                <!-- แถบเลือกด้านที่กำลังสแกนทั้ง 6 ด้าน -->
+                <div class="grid grid-cols-6 gap-1">
+                    <button id="scan-tab-F" onclick="selectScanFace('F')" class="py-1.5 px-1 rounded-xl border-2 text-[11px] font-bold transition-all">🟩 หน้า F</button>
+                    <button id="scan-tab-R" onclick="selectScanFace('R')" class="py-1.5 px-1 rounded-xl border-2 text-[11px] font-bold transition-all">🟥 ขวา R</button>
+                    <button id="scan-tab-B" onclick="selectScanFace('B')" class="py-1.5 px-1 rounded-xl border-2 text-[11px] font-bold transition-all">🟦 หลัง B</button>
+                    <button id="scan-tab-L" onclick="selectScanFace('L')" class="py-1.5 px-1 rounded-xl border-2 text-[11px] font-bold transition-all">🟧 ซ้าย L</button>
+                    <button id="scan-tab-U" onclick="selectScanFace('U')" class="py-1.5 px-1 rounded-xl border-2 text-[11px] font-bold transition-all">⬜ บน U</button>
+                    <button id="scan-tab-D" onclick="selectScanFace('D')" class="py-1.5 px-1 rounded-xl border-2 text-[11px] font-bold transition-all">🟨 ล่าง D</button>
+                </div>
+
+                <!-- คำแนะนำการถือรูบิคสำหรับด้านที่เลือก -->
+                <div id="scan-face-instruction" class="bg-indigo-50 border border-indigo-200 rounded-2xl px-3 py-2 text-xs font-semibold text-indigo-900">
+                    หันด้าน <b>สีเขียว (หน้า F)</b> เข้าหากล้อง โดยให้ด้าน <b>สีขาว (บน U)</b> อยู่ด้านบน
+                </div>
+
+                <!-- พื้นที่กล้อง + ตารางเล็ง 3x3 และพรีวิวสีที่จับได้ -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                    <!-- ช่องแสดงภาพสดจากกล้อง -->
+                    <div class="sm:col-span-7 relative w-full max-w-[300px] mx-auto aspect-square rounded-2xl overflow-hidden bg-slate-900 border-2 border-indigo-300 shadow-inner">
+                        <video id="scan-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+                        <!-- กรอบเล็ง 3x3 ซ้อนบนวิดีโอ (ขนาด 72% ตรงกลาง ตรงกับพิกัดที่อ่านสีเป๊ะ) -->
+                        <div id="scan-reticle-overlay" class="absolute inset-[14%] grid grid-cols-3 grid-rows-3 gap-1.5 pointer-events-none">
+                            <div class="scan-reticle-cell"><span id="live-dot-0" class="scan-live-dot"></span></div>
+                            <div class="scan-reticle-cell"><span id="live-dot-1" class="scan-live-dot"></span></div>
+                            <div class="scan-reticle-cell"><span id="live-dot-2" class="scan-live-dot"></span></div>
+                            <div class="scan-reticle-cell"><span id="live-dot-3" class="scan-live-dot"></span></div>
+                            <div class="scan-reticle-cell border-amber-300"><span id="live-dot-4" class="scan-live-dot"></span></div>
+                            <div class="scan-reticle-cell"><span id="live-dot-5" class="scan-live-dot"></span></div>
+                            <div class="scan-reticle-cell"><span id="live-dot-6" class="scan-live-dot"></span></div>
+                            <div class="scan-reticle-cell"><span id="live-dot-7" class="scan-live-dot"></span></div>
+                            <div class="scan-reticle-cell"><span id="live-dot-8" class="scan-live-dot"></span></div>
+                        </div>
+
+                        <!-- แผงสำรองกรณีเปิดกล้องสดไม่ได้ (เช่น เบราว์เซอร์ปิดสิทธิ์) -->
+                        <div id="scan-camera-error" class="hidden absolute inset-0 bg-slate-900/92 text-white p-4 flex flex-col items-center justify-center text-center gap-2">
+                            <span class="text-4xl">📵</span>
+                            <div class="font-bold text-sm">ไม่สามารถเปิดกล้องสดได้</div>
+                            <p id="scan-camera-error-msg" class="text-[11px] text-slate-300">
+                                เบราว์เซอร์อาจจำกัดสิทธิ์กล้อง คุณสามารถใช้ปุ่มถ่าย/อัปโหลดรูปด้านล่างเพื่อสแกนสีได้ทันที!
+                            </p>
+                            <button onclick="startCameraStream()" class="btn-game px-3 py-1.5 rounded-xl bg-indigo-500 text-white text-xs font-bold">
+                                🔄 ลองเปิดกล้องอีกครั้ง
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- พรีวิวสี 3x3 ของด้านนี้ (แตะแก้สีเฉพาะช่องได้) -->
+                    <div class="sm:col-span-5 flex flex-col items-center gap-2 bg-slate-50 rounded-2xl p-3 border border-slate-200">
+                        <div class="text-xs font-bold text-slate-700 text-center">
+                            ผลสีที่อ่านได้ (<span id="scan-preview-face-name">หน้า F</span>)
+                        </div>
+                        <div id="scan-preview-grid" class="grid grid-cols-3 gap-1.5 w-36 h-36">
+                            <!-- สร้างช่อง 3x3 ด้วย JS -->
+                        </div>
+                        <p class="text-[10px] text-slate-500 text-center leading-snug">
+                            หากแสงทำให้สีเพี้ยน <b>แตะช่องสีด้านบน</b> เพื่อเปลี่ยนสีแก้ได้ทันที (ช่องกลางล็อกตามหน้า)
+                        </p>
+                    </div>
+                </div>
+
+                <!-- แถบปุ่มถ่ายสแกน / อัปโหลดรูป / นำสีลง 3D -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                    <button onclick="captureCurrentScanFace()"
+                        class="btn-game py-2.5 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                        <span>📸</span><span>สแกนเก็บหน้านี้</span>
+                    </button>
+                    <label class="btn-game py-2.5 px-3 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+                        <span>🖼️</span><span>ถ่าย/อัปโหลดรูป</span>
+                        <input id="scan-file-input" type="file" accept="image/*" capture="environment" onchange="handleScanImageUpload(event)" class="hidden">
+                    </label>
+                    <button id="btn-apply-scanned" onclick="applyAllScannedFacesToCube()"
+                        class="btn-game py-2.5 px-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                        <span>✅</span><span>นำสีลงรูบิค 3D</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         /* =====================================================================
            1. ค่าคงที่สี นิยามการหมุนทั้ง 18 ท่า (รวมแถวกลาง M, E, S) และสถานะแอป
@@ -548,6 +759,16 @@
         let hasScrambled = false;
         let isAutoSolving = false;
         let autoSolveTimer = null;
+
+        // สถานะระบบตั้งเวลาปุ่ม Auto (เวลาต่อครั้ง & โหมด Speed เวลารวม 1 วิ - 10 นาที)
+        let autoMode = 'per_step';       // 'per_step' | 'speed_total'
+        let autoStepSeconds = 2.0;       // เวลาต่อ 1 ขั้น (เช่น 5 วินาที)
+        let autoTotalSeconds = 10;       // เวลารวมโหมด Speed (1 - 600 วินาที)
+        let autoCountdownInterval = null;
+        let autoScheduleStartTime = 0;
+        let autoNextStepTargetTime = 0;
+        let autoRunEndTime = 0;
+        let autoInitialSteps = 0;
 
         // สถานะ UI / โหมด
         let showLabels = true;
@@ -1608,29 +1829,71 @@
             if (solutionStack.length === 0) return;
 
             isAutoSolving = true;
-            const btn = document.getElementById('btn-auto');
-            if (btn) btn.innerHTML = '<span>⏹️</span><span>หยุดออโต้</span>';
+            autoInitialSteps = solutionStack.length;
+            autoScheduleStartTime = performance.now();
 
-            const stepNext = () => {
+            // คำนวณจังหวะเวลาต่อขั้นตามโหมดที่เลือก (เวลาต่อครั้ง หรือ Speed เวลารวม 1 วิ - 10 นาที)
+            let intervalMs = Math.max(200, Math.round(autoStepSeconds * 1000));
+            let stepAnimMs = Math.max(40, Math.min(animDurationMs, Math.floor(intervalMs * 0.78)));
+
+            if (autoMode === 'speed_total') {
+                const totalMs = Math.max(1000, Math.min(600000, Math.round(autoTotalSeconds * 1000)));
+                const rawPerStep = totalMs / Math.max(1, autoInitialSteps);
+                stepAnimMs = Math.max(12, Math.min(animDurationMs, Math.floor(rawPerStep * 0.85)));
+                intervalMs = autoInitialSteps > 1
+                    ? Math.max(14, (totalMs - stepAnimMs) / (autoInitialSteps - 1))
+                    : totalMs;
+                autoRunEndTime = autoScheduleStartTime + totalMs;
+            } else {
+                autoRunEndTime = autoScheduleStartTime + autoInitialSteps * intervalMs;
+            }
+
+            const btn = document.getElementById('btn-auto');
+            const fsBtn = document.getElementById('fs-btn-auto');
+            if (btn) btn.innerHTML = '<span>⏹️</span><span>หยุดออโต้</span>';
+            if (fsBtn) fsBtn.innerHTML = '<span>⏹️</span><span>หยุด</span>';
+
+            const statusBar = document.getElementById('auto-status-bar');
+            if (statusBar) statusBar.classList.remove('hidden');
+
+            let stepIdx = 0;
+
+            // อัปเดตแถบเวลานับถอยหลังแบบเรียลไทม์ทุก 50ms
+            if (autoCountdownInterval) clearInterval(autoCountdownInterval);
+            autoCountdownInterval = setInterval(updateAutoCountdownUI, 50);
+
+            const runScheduledStep = () => {
                 if (!isAutoSolving) return;
                 if (isCubeSolved() || solutionStack.length === 0) {
                     stopAutoSolve();
                     return;
                 }
                 if (isAnimating) {
-                    autoSolveTimer = setTimeout(stepNext, 60);
+                    autoSolveTimer = setTimeout(runScheduledStep, 16);
                     return;
                 }
+
                 const nextMove = solutionStack[solutionStack.length - 1];
-                highlightHint(nextMove);
                 const stageText = solutionStages[solutionStages.length - 1] || `เหลือ ${solutionStack.length} ขั้น`;
+                highlightHint(nextMove);
+
+                const modeTag = autoMode === 'speed_total'
+                    ? `⚡ Speed (${formatDurationThai(autoTotalSeconds)})`
+                    : `⏱️ ทุก ${autoStepSeconds} วิ`;
+
                 setTutorMessage(
-                    `กำลังแก้ออโต้: ท่า ${nextMove} ✨`,
+                    `กำลังแก้ออโต้ ${modeTag}: ท่า ${nextMove}`,
                     `<b>${stageText}</b> • ${MOVE_DEFS[nextMove].desc}`,
                     '🤖', `เหลือ ${solutionStack.length} ขั้น`
                 );
 
+                stepIdx++;
+                autoNextStepTargetTime = autoScheduleStartTime + stepIdx * intervalMs;
+                updateAutoCountdownUI();
+
                 enqueueMove(nextMove, {
+                    duration: stepAnimMs,
+                    silent: stepAnimMs < 45 && stepIdx % 2 === 0,
                     keepHint: false,
                     onComplete: () => {
                         moveCount++;
@@ -1639,16 +1902,30 @@
                         updateCountersUI();
 
                         if (isCubeSolved() || solutionStack.length === 0) {
+                            const elapsedSec = ((performance.now() - autoScheduleStartTime) / 1000).toFixed(1);
                             stopAutoSolve();
                             hasScrambled = false;
-                            celebrateWin('พี่บอทแก้ออโต้ให้ดูจนครบทุกหน้าแล้ว! ตาหนูฝึกเองบ้างนะ 🎉');
-                        } else {
-                            autoSolveTimer = setTimeout(stepNext, 160);
+                            celebrateWin(`พี่บอทแก้ออโต้เสร็จครบทุกหน้าใน ${elapsedSec} วินาที! 🎉`);
+                        } else if (isAutoSolving) {
+                            // แสดงลูกศรสีทองของขั้นถัดไปล่วงหน้าระหว่างรอนับถอยหลัง (เพื่อให้เด็กหมุนตามทัน)
+                            const upcoming = solutionStack[solutionStack.length - 1];
+                            if (upcoming && intervalMs >= 450) {
+                                highlightHint(upcoming);
+                                setTutorMessage(
+                                    `เตรียมหมุนขั้นต่อไป: ท่า ${upcoming} ⏳`,
+                                    `ปัดตามลูกศรสีทอง: ${MOVE_DEFS[upcoming].desc}`,
+                                    '⏳', `เหลือ ${solutionStack.length} ขั้น`
+                                );
+                            }
+                            const waitMs = Math.max(0, Math.round(autoNextStepTargetTime - performance.now()));
+                            autoSolveTimer = setTimeout(runScheduledStep, waitMs);
                         }
                     }
                 });
             };
-            stepNext();
+
+            autoNextStepTargetTime = autoScheduleStartTime;
+            runScheduledStep();
         }
 
         function stopAutoSolve() {
@@ -1657,112 +1934,133 @@
                 clearTimeout(autoSolveTimer);
                 autoSolveTimer = null;
             }
+            if (autoCountdownInterval) {
+                clearInterval(autoCountdownInterval);
+                autoCountdownInterval = null;
+            }
             const btn = document.getElementById('btn-auto');
+            const fsBtn = document.getElementById('fs-btn-auto');
+            const statusBar = document.getElementById('auto-status-bar');
             if (btn) btn.innerHTML = '<span>✨</span><span>แก้ออโต้</span>';
+            if (fsBtn) fsBtn.innerHTML = '<span>✨</span><span>ออโต้</span>';
+            if (statusBar) statusBar.classList.add('hidden');
         }
 
-        function undoLastMove() {
-            if (isAnimating || isPaintMode) return;
-            if (isAutoSolving) stopAutoSolve();
-            if (userHistory.length === 0) {
-                setTutorMessage('ยังไม่มีท่าให้ย้อนกลับจ้า 😅', 'ลองปัดหมุนลูกบาศก์ดูก่อนนะ', '🤖', 'ว่างอยู่');
-                return;
-            }
-            const last = userHistory.pop();
-            const inv = MOVE_DEFS[last].inverse;
+        // ฟังก์ชันตั้งค่าโหมดเวลาปุ่ม Auto (เวลา/ครั้ง และ Speed เวลารวม 1 วิ - 10 นาที)
+        function formatDurationThai(totalSec) {
+            const s = Math.max(1, Math.min(600, Math.round(totalSec)));
+            const m = Math.floor(s / 60);
+            const r = s % 60;
+            if (m === 0) return `${r} วิ`;
+            if (r === 0) return `${m} นาที`;
+            return `${m} นาที ${r} วิ`;
+        }
 
-            enqueueMove(inv, {
-                onComplete: () => {
-                    if (activeDrill && activeDrill.type === 'sequence') {
-                        const nextM = activeDrill.moves[activeDrill.index];
-                        if (nextM) highlightHint(nextM);
-                    } else {
-                        if (solutionStack.length > 0 && solutionStack[solutionStack.length - 1] === inv) {
-                            solutionStack.pop();
-                            if (solutionStages.length > 0) solutionStages.pop();
-                        } else {
-                            solutionStack.push(last);
-                            solutionStages.push('แก้กลับ');
-                        }
-                    }
-                    updateCountersUI();
-                    setTutorMessage('ย้อนกลับ 1 ขั้นเรียบร้อยแล้ว! ↩️', 'ลองปัดต่อตามลูกศรสีทองได้เลยจ้า', '👍', 'ย้อนแล้ว');
+        function setAutoMode(mode) {
+            autoMode = mode === 'speed_total' ? 'speed_total' : 'per_step';
+            const btnStep = document.getElementById('auto-mode-step');
+            const btnSpeed = document.getElementById('auto-mode-speed');
+            const cfgStep = document.getElementById('auto-config-step');
+            const cfgSpeed = document.getElementById('auto-config-speed');
+
+            if (autoMode === 'per_step') {
+                if (btnStep) btnStep.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-sm transition-all';
+                if (btnSpeed) btnSpeed.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:bg-white/80 transition-all';
+                if (cfgStep) { cfgStep.classList.remove('hidden'); cfgStep.classList.add('flex'); }
+                if (cfgSpeed) { cfgSpeed.classList.add('hidden'); cfgSpeed.classList.remove('flex'); }
+            } else {
+                if (btnSpeed) btnSpeed.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-white shadow-sm transition-all';
+                if (btnStep) btnStep.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:bg-white/80 transition-all';
+                if (cfgSpeed) { cfgSpeed.classList.remove('hidden'); cfgSpeed.classList.add('flex'); }
+                if (cfgStep) { cfgStep.classList.add('hidden'); cfgStep.classList.remove('flex'); }
+                updateAutoPaceHint();
+            }
+        }
+
+        function setAutoStepSeconds(val) {
+            let num = parseFloat(val);
+            if (isNaN(num)) num = 2;
+            autoStepSeconds = Math.max(0.2, Math.min(60, Math.round(num * 10) / 10));
+            const input = document.getElementById('input-step-sec');
+            if (input) input.value = autoStepSeconds;
+
+            document.querySelectorAll('.step-preset-btn').forEach(btn => {
+                const p = parseFloat(btn.getAttribute('data-step-preset'));
+                if (Math.abs(p - autoStepSeconds) < 0.01) {
+                    btn.className = 'step-preset-btn py-1 rounded-xl text-[11px] font-bold bg-indigo-600 border border-indigo-600 text-white';
+                } else {
+                    btn.className = 'step-preset-btn py-1 rounded-xl text-[11px] font-bold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50';
                 }
             });
         }
 
-        function resetCube() {
-            if (isAnimating) return;
-            if (isAutoSolving) stopAutoSolve();
-            if (activeDrill) exitDrillMode(true);
-            clearHintHighlight();
-            buildRubiksCube();
-            solutionStack = [];
-            solutionStages = [];
-            userHistory = [];
-            moveCount = 0;
-            hasScrambled = false;
-            updateCountersUI();
-            if (isPaintMode) updatePaintCountsUI();
-            setTutorMessage('รีเซ็ตลูกบาศก์กลับสมบูรณ์แล้ว! ✨', 'พร้อมเริ่มเล่น สุ่มสี หรือระบายสีแก้ของจริงได้เลย', '🧊', 'สมบูรณ์');
+        function setAutoTotalSeconds(totalSec) {
+            let s = parseInt(totalSec, 10);
+            if (isNaN(s)) s = 10;
+            // จำกัดช่วงเวลาตั้งแต่ 1 วินาที ถึง 10 นาที (600 วินาที)
+            autoTotalSeconds = Math.max(1, Math.min(600, s));
+            const m = Math.floor(autoTotalSeconds / 60);
+            const r = autoTotalSeconds % 60;
+            const inMin = document.getElementById('input-speed-min');
+            const inSec = document.getElementById('input-speed-sec');
+            if (inMin) inMin.value = m;
+            if (inSec) inSec.value = r;
+
+            document.querySelectorAll('.speed-preset-btn').forEach(btn => {
+                const p = parseInt(btn.getAttribute('data-speed-preset'), 10);
+                if (p === autoTotalSeconds) {
+                    btn.className = 'speed-preset-btn py-1 rounded-xl text-[10px] font-bold bg-amber-500 border border-amber-500 text-white';
+                } else {
+                    btn.className = 'speed-preset-btn py-1 rounded-xl text-[10px] font-bold bg-white border border-amber-200 text-amber-900 hover:bg-amber-100';
+                }
+            });
+            updateAutoPaceHint();
         }
 
-        /* =====================================================================
-           7. โหมดด่านฝึกเด็ก (Drills)
-           ===================================================================== */
-        function startDrill(id) {
-            if (isAnimating) return;
-            if (isAutoSolving) stopAutoSolve();
-            clearHintHighlight();
-
-            if (id === 'warmup') {
-                switchTab('practice');
-                scrambleCube(3, 'อุ่นเครื่อง 3 ขั้น');
-                return;
-            }
-
-            buildRubiksCube();
-            solutionStack = [];
-            solutionStages = [];
-            userHistory = [];
-            moveCount = 0;
-            hasScrambled = true;
-
-            let title = '';
-            let moves = [];
-            if (id === 'sexy_right') {
-                title = "ท่าไม้ตายมือขวา (R U R' U' × 6)";
-                for (let i = 0; i < 6; i++) moves.push('R', 'U', "R'", "U'");
-            } else if (id === 'sexy_left') {
-                title = "ท่าไม้ตายมือซ้าย (L' U' L U × 6)";
-                for (let i = 0; i < 6; i++) moves.push("L'", "U'", 'L', 'U');
-            } else if (id === 'checker') {
-                title = 'ลายตารางหมากรุก (M2 E2 S2)';
-                moves = ['M', 'M', 'E', 'E', 'S', 'S'];
-            }
-
-            activeDrill = { type: 'sequence', id, title, moves, index: 0 };
-            updateDrillProgressUI();
-            updateCountersUI();
-
-            const firstMove = moves[0];
-            highlightHint(firstMove);
-            setTutorMessage(
-                `เริ่มด่าน: ${title} 🏆`,
-                `ปัดตามลูกศรสีทอง (<b>${firstMove}</b>): ${MOVE_DEFS[firstMove].desc}`,
-                '🔥', `1/${moves.length}`
-            );
+        function syncAutoTotalFromInputs() {
+            const inMin = document.getElementById('input-speed-min');
+            const inSec = document.getElementById('input-speed-sec');
+            const m = Math.max(0, Math.min(10, parseInt(inMin ? inMin.value : '0', 10) || 0));
+            const s = Math.max(0, Math.min(59, parseInt(inSec ? inSec.value : '0', 10) || 0));
+            let total = m * 60 + s;
+            if (total < 1) total = 1;
+            if (total > 600) total = 600;
+            setAutoTotalSeconds(total);
         }
 
-        function updateDrillProgressUI() {
-            const box = document.getElementById('drill-status-box');
-            const txt = document.getElementById('drill-progress-text');
-            if (!box || !txt) return;
-            if (activeDrill) {
-                box.classList.remove('hidden');
-                txt.textContent = `${activeDrill.title} • ขั้นที่ ${Math.min(activeDrill.index + 1, activeDrill.moves.length)} / ${activeDrill.moves.length}`;
+        function updateAutoPaceHint() {
+            const hint = document.getElementById('auto-speed-pace-hint');
+            if (!hint) return;
+            const steps = solutionStack.length;
+            if (steps > 0) {
+                const avg = (autoTotalSeconds / steps).toFixed(2);
+                hint.textContent = `เหลือ ${steps} ขั้น • เฉลี่ย ${avg} วิ/ขั้น เพื่อจบพอดีใน ${formatDurationThai(autoTotalSeconds)}`;
             } else {
-                box.classList.add('hidden');
+                hint.textContent = `ระบบจะคำนวณจังหวะหมุนออโต้อัตโนมัติให้แก้จบพอดีใน ${formatDurationThai(autoTotalSeconds)}`;
+            }
+        }
+
+        function updateAutoCountdownUI() {
+            if (!isAutoSolving) return;
+            const labelEl = document.getElementById('auto-status-label');
+            const cdEl = document.getElementById('auto-countdown-text');
+            const fillEl = document.getElementById('auto-progress-fill');
+            const now = performance.now();
+
+            const doneSteps = Math.max(0, autoInitialSteps - solutionStack.length);
+            const pct = autoInitialSteps > 0 ? Math.min(100, Math.round((doneSteps / autoInitialSteps) * 100)) : 0;
+            if (fillEl) fillEl.style.width = `${pct}%`;
+
+            if (autoMode === 'speed_total') {
+                const remSec = Math.max(0, (autoRunEndTime - now) / 1000);
+                const m = Math.floor(remSec / 60);
+                const s = (remSec % 60).toFixed(1).padStart(4, '0');
+                if (labelEl) labelEl.textContent = `⚡ โหมด Speed (${doneSteps}/${autoInitialSteps} ขั้น)`;
+                if (cdEl) cdEl.textContent = m > 0 ? `${m}:${s}` : `${remSec.toFixed(1)} วิ`;
+            } else {
+                const nextInSec = Math.max(0, (autoNextStepTargetTime - now) / 1000);
+                if (labelEl) labelEl.textContent = `⏱️ ออโต้ทุก ${autoStepSeconds} วิ (${doneSteps}/${autoInitialSteps} ขั้น)`;
+                if (cdEl) cdEl.textContent = `ขั้นถัดไป ${nextInSec.toFixed(1)} วิ`;
             }
         }
 
@@ -1887,6 +2185,391 @@
             const barEl = document.getElementById('paint-progress-bar');
             if (totalEl) totalEl.textContent = `${paintedTotal} / 54 ช่อง`;
             if (barEl) barEl.style.width = `${Math.round((paintedTotal / 54) * 100)}%`;
+        }
+
+        /* =====================================================================
+           8.5 ระบบเปิดกล้องสแกนสีรูบิคจริง (Camera Color Scanner ทั้ง 6 ด้าน)
+           ===================================================================== */
+        const SCAN_FACE_ORDER = ['F', 'R', 'B', 'L', 'U', 'D'];
+        const SCAN_FACE_META = {
+            F: { name: 'หน้า F (เขียว)',  hint: 'หันด้าน <b>สีเขียว (หน้า F)</b> เข้ากล้อง โดยให้ <b>สีขาว (บน U)</b> อยู่ด้านบน', normal: new THREE.Vector3( 0,  0,  1) },
+            R: { name: 'ขวา R (แดง)',     hint: 'หมุนลูกบาศก์หัน <b>สีแดง (ขวา R)</b> เข้ากล้อง โดยให้ <b>สีขาว (บน U)</b> อยู่ด้านบน', normal: new THREE.Vector3( 1,  0,  0) },
+            B: { name: 'หลัง B (น้ำเงิน)', hint: 'หมุนลูกบาศก์หัน <b>สีน้ำเงิน (หลัง B)</b> เข้ากล้อง โดยให้ <b>สีขาว (บน U)</b> อยู่ด้านบน', normal: new THREE.Vector3( 0,  0, -1) },
+            L: { name: 'ซ้าย L (ส้ม)',     hint: 'หมุนลูกบาศก์หัน <b>สีส้ม (ซ้าย L)</b> เข้ากล้อง โดยให้ <b>สีขาว (บน U)</b> อยู่ด้านบน', normal: new THREE.Vector3(-1,  0,  0) },
+            U: { name: 'บน U (ขาว)',      hint: 'พลิกลูกบาศก์หัน <b>สีขาว (บน U)</b> เข้ากล้อง โดยให้ <b>สีเขียว (หน้า F)</b> อยู่ด้านล่าง', normal: new THREE.Vector3( 0,  1,  0) },
+            D: { name: 'ล่าง D (เหลือง)',  hint: 'พลิกลูกบาศก์หัน <b>สีเหลือง (ล่าง D)</b> เข้ากล้อง โดยให้ <b>สีเขียว (หน้า F)</b> อยู่ด้านบน', normal: new THREE.Vector3( 0, -1,  0) }
+        };
+        const COLOR_CYCLE = ['U', 'D', 'F', 'B', 'R', 'L'];
+
+        let scanStream = null;
+        let scanFacingMode = 'environment';
+        let scanLiveTimer = null;
+        let scanCanvas = null;
+        let scanCtx = null;
+        let currentScanFace = 'F';
+        let liveDetectedGrid = ['F','F','F','F','F','F','F','F','F'];
+        let scannedFacesData = {}; // { F: [9 colors], R: [...], ... }
+
+        // แปลงพิกัดตาราง 3x3 (row 0..2, col 0..2) ของแต่ละด้านเป็นพิกัด 3D (gx, gy, gz)
+        function getGridCellCoord3D(face, row, col) {
+            if (face === 'F') return { gx: col - 1, gy: 1 - row, gz:  1 };
+            if (face === 'R') return { gx:  1, gy: 1 - row, gz: 1 - col };
+            if (face === 'B') return { gx: 1 - col, gy: 1 - row, gz: -1 };
+            if (face === 'L') return { gx: -1, gy: 1 - row, gz: col - 1 };
+            if (face === 'U') return { gx: col - 1, gy:  1, gz: row - 1 };
+            return { gx: col - 1, gy: -1, gz: 1 - row }; // D
+        }
+
+        // เขียนสีลงบนหน้าโลกจริงของชิ้นลูกบาศก์ 3D โดยอิงจากทิศทางปัจจุบันของชิ้นนั้น
+        function setCubieWorldFaceColor(gx, gy, gz, worldNormalVec, colorKey) {
+            const cubie = cubies.find(c => c.userData.gx === gx && c.userData.gy === gy && c.userData.gz === gz);
+            if (!cubie) return;
+            cubie.updateMatrixWorld(true);
+
+            let bestMatIdx = -1;
+            let bestDot = 0.5;
+            for (let i = 0; i < 6; i++) {
+                if (!cubie.userData.faceColors[i]) continue;
+                const wn = MAT_INDEX_TO_NORMAL[i].clone().transformDirection(cubie.matrixWorld);
+                const dot = wn.dot(worldNormalVec);
+                if (dot > bestDot) {
+                    bestDot = dot;
+                    bestMatIdx = i;
+                }
+            }
+            if (bestMatIdx === -1) return;
+
+            cubie.userData.faceColors[bestMatIdx] = colorKey;
+            const lbl = (cubie.userData.isCenter && showLabels) ? COLORS[colorKey].label : '';
+            cubie.material[bestMatIdx] = getStickerMaterial(colorKey, lbl).clone();
+        }
+
+        function openCameraScanner() {
+            if (isAutoSolving) stopAutoSolve();
+            const modal = document.getElementById('camera-scanner-modal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+
+            if (!scanCanvas) {
+                scanCanvas = document.createElement('canvas');
+                scanCanvas.width = 180;
+                scanCanvas.height = 180;
+                scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+            }
+
+            selectScanFace(currentScanFace);
+            updateScanProgressUI();
+            startCameraStream();
+        }
+
+        function closeCameraScanner() {
+            const modal = document.getElementById('camera-scanner-modal');
+            if (modal) modal.classList.add('hidden');
+            stopCameraStream();
+        }
+
+        function stopCameraStream() {
+            if (scanLiveTimer) {
+                clearInterval(scanLiveTimer);
+                scanLiveTimer = null;
+            }
+            if (scanStream) {
+                scanStream.getTracks().forEach(t => {
+                    try { t.stop(); } catch (e) {}
+                });
+                scanStream = null;
+            }
+            const video = document.getElementById('scan-video');
+            if (video) video.srcObject = null;
+        }
+
+        async function startCameraStream() {
+            stopCameraStream();
+            const errBox = document.getElementById('scan-camera-error');
+            const errMsg = document.getElementById('scan-camera-error-msg');
+            const video = document.getElementById('scan-video');
+            if (errBox) errBox.classList.add('hidden');
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                if (errBox) errBox.classList.remove('hidden');
+                if (errMsg) errMsg.textContent = 'เบราว์เซอร์นี้ไม่รองรับการเปิดกล้องสด กรุณาใช้ปุ่ม "🖼️ ถ่าย/อัปโหลดรูป" ด้านล่างแทน';
+                return;
+            }
+
+            try {
+                try {
+                    scanStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: scanFacingMode }, width: { ideal: 640 }, height: { ideal: 640 } },
+                        audio: false
+                    });
+                } catch (e1) {
+                    // สำรองหากไม่รองรับ facingMode
+                    scanStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                }
+
+                if (video) {
+                    video.srcObject = scanStream;
+                    await video.play().catch(() => {});
+                }
+
+                // เริ่มอ่านสีแบบเรียลไทม์ทุก 180ms
+                scanLiveTimer = setInterval(sampleLiveVideoColors, 180);
+            } catch (err) {
+                if (errBox) errBox.classList.remove('hidden');
+                if (errMsg) {
+                    errMsg.textContent = 'ไม่สามารถเข้าถึงกล้องได้ (อาจไม่ได้อนุญาตสิทธิ์หรือถูกจำกัดในกรอบพรีวิว) สามารถกด "🖼️ ถ่าย/อัปโหลดรูป" เพื่อสแกนสีได้ทันที!';
+                }
+            }
+        }
+
+        function switchCameraFacing() {
+            scanFacingMode = scanFacingMode === 'environment' ? 'user' : 'environment';
+            startCameraStream();
+        }
+
+        function selectScanFace(face) {
+            currentScanFace = face;
+            const inst = document.getElementById('scan-face-instruction');
+            const previewName = document.getElementById('scan-preview-face-name');
+            if (inst && SCAN_FACE_META[face]) inst.innerHTML = SCAN_FACE_META[face].hint;
+            if (previewName && SCAN_FACE_META[face]) previewName.textContent = SCAN_FACE_META[face].name;
+
+            updateScanProgressUI();
+            renderScanPreviewGrid();
+        }
+
+        function updateScanProgressUI() {
+            const doneCount = Object.keys(scannedFacesData).length;
+            const sub = document.getElementById('scan-progress-subtitle');
+            if (sub) sub.textContent = `สแกนแล้ว ${doneCount} / 6 ด้าน • จัดหน้าลูกบาศก์ให้อยู่ในกรอบ 3×3`;
+
+            SCAN_FACE_ORDER.forEach(f => {
+                const btn = document.getElementById(`scan-tab-${f}`);
+                if (!btn) return;
+                const isDone = Boolean(scannedFacesData[f]);
+                const isActive = f === currentScanFace;
+                const baseLabel = { F: 'หน้า F', R: 'ขวา R', B: 'หลัง B', L: 'ซ้าย L', U: 'บน U', D: 'ล่าง D' }[f];
+                btn.textContent = (isDone ? '✅ ' : '') + baseLabel;
+
+                if (isActive) {
+                    btn.className = 'py-1.5 px-1 rounded-xl border-2 border-indigo-600 bg-indigo-600 text-white text-[11px] font-bold shadow-sm transition-all';
+                } else if (isDone) {
+                    btn.className = 'py-1.5 px-1 rounded-xl border-2 border-emerald-400 bg-emerald-50 text-emerald-900 text-[11px] font-bold transition-all';
+                } else {
+                    btn.className = 'py-1.5 px-1 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-700 hover:bg-indigo-50 text-[11px] font-bold transition-all';
+                }
+            });
+        }
+
+        // จำแนกค่าสี RGB จากกล้องเป็นสีมาตรฐาน 6 สีของรูบิค (ใช้ระบบ HSV เพื่อทนต่อแสงเงา)
+        function classifyRGBToRubikColor(r, g, b) {
+            const rn = r / 255, gn = g / 255, bn = b / 255;
+            const max = Math.max(rn, gn, bn);
+            const min = Math.min(rn, gn, bn);
+            const d = max - min;
+            const v = max;
+            const s = max === 0 ? 0 : d / max;
+
+            let h = 0;
+            if (d !== 0) {
+                if (max === rn) h = ((gn - bn) / d) % 6;
+                else if (max === gn) h = (bn - rn) / d + 2;
+                else h = (rn - gn) / d + 4;
+                h = Math.round(h * 60);
+                if (h < 0) h += 360;
+            }
+
+            // สีขาว (ความอิ่มตัวต่ำและความสว่างพอสมควร)
+            if ((s < 0.24 && v > 0.36) || (s < 0.32 && v > 0.72)) return 'U';
+
+            // สีหลักตามช่วงมุมสี HSV
+            if (h >= 336 || h < 12) return 'R';          // แดง
+            if (h >= 12 && h < 42) {
+                // แยกแดงเข้มกับส้มสว่าง
+                if (h < 18 && v < 0.56) return 'R';
+                return 'L';                              // ส้ม
+            }
+            if (h >= 42 && h < 76) return 'D';           // เหลือง
+            if (h >= 76 && h < 168) return 'F';          // เขียว
+            if (h >= 168 && h < 276) return 'B';         // น้ำเงิน
+            return 'R';                                  // ชมพูอมแดงภายใต้หลอดไฟโทนอุ่น
+        }
+
+        // อ่านสีทั้ง 9 ช่องจากภาพแหล่งที่มา (Video หรือ Image) โดยตัดกรอบกลาง 1:1 ตรงกับ object-cover เป๊ะ
+        function extractGridColorsFromMedia(source, srcW, srcH) {
+            if (!scanCtx || !srcW || !srcH) return null;
+            const cropSize = Math.min(srcW, srcH);
+            const sx = (srcW - cropSize) / 2;
+            const sy = (srcH - cropSize) / 2;
+
+            scanCtx.drawImage(source, sx, sy, cropSize, cropSize, 0, 0, 180, 180);
+            const imgData = scanCtx.getImageData(0, 0, 180, 180).data;
+
+            const result = [];
+            const margin = 0.14;
+            const span = 1 - margin * 2; // 0.72 ตรงกับ inset-[14%]
+
+            for (let row = 0; row < 3; row++) {
+                for (let col = 0; col < 3; col++) {
+                    const cx = Math.round((margin + (col + 0.5) * (span / 3)) * 180);
+                    const cy = Math.round((margin + (row + 0.5) * (span / 3)) * 180);
+
+                    const rs = [], gs = [], bs = [];
+                    for (let dy = -6; dy <= 6; dy += 2) {
+                        for (let dx = -6; dx <= 6; dx += 2) {
+                            const px = Math.max(0, Math.min(179, cx + dx));
+                            const py = Math.max(0, Math.min(179, cy + dy));
+                            const idx = (py * 180 + px) * 4;
+                            rs.push(imgData[idx]);
+                            gs.push(imgData[idx + 1]);
+                            bs.push(imgData[idx + 2]);
+                        }
+                    }
+                    // ใช้ค่ามัธยฐาน (Median) เพื่อตัดแสงสะท้อนวาวบนสติกเกอร์ออก
+                    rs.sort((a, b) => a - b);
+                    gs.sort((a, b) => a - b);
+                    bs.sort((a, b) => a - b);
+                    const mid = Math.floor(rs.length / 2);
+                    result.push(classifyRGBToRubikColor(rs[mid], gs[mid], bs[mid]));
+                }
+            }
+            return result;
+        }
+
+        function sampleLiveVideoColors() {
+            const video = document.getElementById('scan-video');
+            if (!video || video.readyState < 2 || !video.videoWidth) return;
+
+            const detected = extractGridColorsFromMedia(video, video.videoWidth, video.videoHeight);
+            if (!detected) return;
+
+            liveDetectedGrid = detected;
+            for (let i = 0; i < 9; i++) {
+                const dot = document.getElementById(`live-dot-${i}`);
+                if (!dot) continue;
+                const colKey = i === 4 ? currentScanFace : detected[i];
+                dot.style.backgroundColor = COLORS[colKey].hex;
+            }
+        }
+
+        function captureCurrentScanFace() {
+            const captured = liveDetectedGrid.slice();
+            captured[4] = currentScanFace; // ล็อกจุดตรงกลางตามหน้าที่เลือก
+            scannedFacesData[currentScanFace] = captured;
+            playPaintSound();
+            renderScanPreviewGrid();
+            updateScanProgressUI();
+
+            // เลื่อนไปด้านที่ยังไม่ได้สแกนให้อัตโนมัติเพื่อให้สแกนต่อเนื่องได้เร็วขึ้น
+            const nextMissing = SCAN_FACE_ORDER.find(f => !scannedFacesData[f]);
+            if (nextMissing) {
+                setTimeout(() => {
+                    if (!document.getElementById('camera-scanner-modal').classList.contains('hidden')) {
+                        selectScanFace(nextMissing);
+                    }
+                }, 420);
+            }
+        }
+
+        function handleScanImageUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                const detected = extractGridColorsFromMedia(img, img.naturalWidth, img.naturalHeight);
+                URL.revokeObjectURL(url);
+                if (detected) {
+                    detected[4] = currentScanFace;
+                    liveDetectedGrid = detected.slice();
+                    scannedFacesData[currentScanFace] = detected;
+                    playPaintSound();
+                    renderScanPreviewGrid();
+                    updateScanProgressUI();
+                }
+            };
+            img.onerror = () => URL.revokeObjectURL(url);
+            img.src = url;
+            event.target.value = '';
+        }
+
+        function renderScanPreviewGrid() {
+            const container = document.getElementById('scan-preview-grid');
+            if (!container) return;
+            const grid = scannedFacesData[currentScanFace] || Array(9).fill(currentScanFace);
+
+            container.innerHTML = '';
+            grid.forEach((colKey, idx) => {
+                const cfg = COLORS[colKey] || COLORS.X;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.style.backgroundColor = cfg.hex;
+                btn.style.borderColor = cfg.border;
+                btn.style.color = cfg.text;
+                btn.className = 'rounded-xl border-2 font-bold text-xs flex items-center justify-center shadow-sm transition-transform active:scale-95';
+                if (idx === 4) {
+                    btn.textContent = currentScanFace;
+                    btn.title = 'จุดกึ่งกลางถูกล็อกตามด้านนี้';
+                } else {
+                    btn.textContent = '';
+                    btn.title = 'แตะเพื่อเปลี่ยนสีช่องนี้';
+                    btn.onclick = () => cycleScanPreviewCell(idx);
+                }
+                container.appendChild(btn);
+            });
+        }
+
+        function cycleScanPreviewCell(cellIdx) {
+            if (cellIdx === 4) return;
+            if (!scannedFacesData[currentScanFace]) {
+                scannedFacesData[currentScanFace] = liveDetectedGrid.slice();
+                scannedFacesData[currentScanFace][4] = currentScanFace;
+            }
+            const cur = scannedFacesData[currentScanFace][cellIdx];
+            const next = COLOR_CYCLE[(COLOR_CYCLE.indexOf(cur) + 1) % COLOR_CYCLE.length];
+            scannedFacesData[currentScanFace][cellIdx] = next;
+            playPaintSound();
+            renderScanPreviewGrid();
+            updateScanProgressUI();
+        }
+
+        function applyAllScannedFacesToCube() {
+            const doneFaces = Object.keys(scannedFacesData);
+            if (doneFaces.length === 0) {
+                setTutorMessage('ยังไม่ได้สแกนหน้าไหนเลยจ้า 📷', 'กดปุ่ม "📸 สแกนเก็บหน้านี้" อย่างน้อย 1 ด้านก่อนนะ', '📷', 'รอสแกน');
+                return;
+            }
+
+            // เขียนสีที่สแกนได้ทั้งหมดลงบนลูกบาศก์ 3D โดยยังคงมุมมองและสีเดิมของด้านที่ยังไม่ได้สแกน
+            for (const face of doneFaces) {
+                const grid = scannedFacesData[face];
+                const normal = SCAN_FACE_META[face].normal;
+                for (let row = 0; row < 3; row++) {
+                    for (let col = 0; col < 3; col++) {
+                        const { gx, gy, gz } = getGridCellCoord3D(face, row, col);
+                        const colKey = (row === 1 && col === 1) ? face : grid[row * 3 + col];
+                        setCubieWorldFaceColor(gx, gy, gz, normal, colKey);
+                    }
+                }
+            }
+
+            updatePaintCountsUI();
+            closeCameraScanner();
+            playSuccessSound();
+
+            if (doneFaces.length === 6) {
+                setTutorMessage(
+                    'สแกนครบทั้ง 6 ด้านลงรูบิค 3D แล้ว! 📷✨',
+                    'ตรวจสอบสีบนลูกบาศก์อีกนิด แล้วกด <b>"🧠⚡ ปุ่มเซียน: วิเคราะห์ลดขั้นตอนให้เร็วที่สุด!"</b> ได้เลย!',
+                    '🧠', 'สแกนครบ 6/6 ด้าน'
+                );
+            } else {
+                setTutorMessage(
+                    `นำสีที่สแกน (${doneFaces.length}/6 ด้าน) ลงรูบิค 3D แล้ว! 📷`,
+                    'สามารถเปิดกล้องสแกนด้านที่เหลือ หรือแตะระบายสีเพิ่มบนลูกบาศก์ 3D ได้เลยจ้า',
+                    '🎨', `สแกนแล้ว ${doneFaces.length}/6`
+                );
+            }
         }
 
         // ตรวจสอบความถูกต้องของสีทั้ง 54 ช่องก่อนคำนวณวิธีแก้
@@ -3031,6 +3714,7 @@
                     ? Math.max(0, activeDrill.moves.length - activeDrill.index)
                     : solutionStack.length;
             }
+            if (autoMode === 'speed_total') updateAutoPaceHint();
         }
 
         function toggleLabels() {
