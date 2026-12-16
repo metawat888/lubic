@@ -1,0 +1,3163 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>รูบิค 3D ฝึกแก้สำหรับเด็ก PRO</title>
+
+    <!-- Tailwind CSS สำหรับจัดเลย์เอาต์และตกแต่ง UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- ฟอนต์ภาษาไทยอ่านง่าย สดใส เหมาะสำหรับเด็ก -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js สำหรับกราฟิก 3 มิติ และ Tone.js สำหรับเสียงประกอบ -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        /* กำหนดฟอนต์หลักและพื้นหลังสีสว่างสดใส (ป้องกันอาการจอดำ) */
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Kanit', 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #eef2ff 0%, #f0f9ff 50%, #fefce8 100%);
+            color: #1e293b;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-kid {
+            font-family: 'Fredoka', 'Kanit', sans-serif;
+        }
+
+        /* สไตล์ปุ่มแนวเกม กดสนุก มีมิติ */
+        .btn-game {
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+            box-shadow: 0 4px 0 rgba(15, 23, 42, 0.16);
+            cursor: pointer;
+            user-select: none;
+        }
+        .btn-game:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 rgba(15, 23, 42, 0.16);
+        }
+        .btn-game:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* พื้นที่แสดงผล 3D: กำหนดความสูงขั้นต่ำและพื้นหลังสว่างชัดเจนเพื่อไม่ให้จอดำ */
+        #stage-wrapper {
+            position: relative;
+            background: radial-gradient(circle at 50% 35%, #ffffff 0%, #e0e7ff 65%, #c7d2fe 100%);
+            min-height: 360px;
+            height: 52vh;
+            max-height: 580px;
+            overflow: hidden;
+        }
+
+        @media (min-width: 1024px) {
+            #stage-wrapper {
+                height: 600px;
+                max-height: 76vh;
+            }
+        }
+
+        /* โหมดขยาย 3D เต็มจอ (คงสัดส่วนลูกบาศก์ 1:1 ไม่บิดเบี้ยว) */
+        #stage-wrapper.is-fullscreen {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100vw !important;
+            height: 100dvh !important;
+            max-height: none !important;
+            min-height: 100vh !important;
+            z-index: 50 !important;
+            border-radius: 0 !important;
+            border: none !important;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            touch-action: none;
+            cursor: grab;
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+            outline: none;
+        }
+
+        /* ปุ่มพู่กันสีที่ถูกเลือกในโหมดแก้ของจริง */
+        .paint-swatch-active {
+            transform: scale(1.08);
+            box-shadow: 0 0 0 3px #4f46e5, 0 6px 12px rgba(79, 70, 229, 0.25);
+        }
+
+        /* แอนิเมชันพลุฉลองเมื่อแก้สำเร็จ */
+        @keyframes confettiFall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti-piece {
+            position: fixed;
+            top: -12px;
+            width: 10px;
+            height: 14px;
+            border-radius: 3px;
+            z-index: 90;
+            pointer-events: none;
+            animation: confettiFall 2.4s linear forwards;
+        }
+    </style>
+</head>
+<body class="p-2 sm:p-4">
+
+    <!-- คอนเทนเนอร์หลักของแอปพลิเคชัน -->
+    <div class="max-w-6xl mx-auto flex flex-col gap-3 sm:gap-4">
+
+        <!-- แถบหัวข้อด้านบน -->
+        <header class="bg-white/90 backdrop-blur-md rounded-3xl px-4 py-3 shadow-md border-2 border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 via-sky-500 to-emerald-400 flex items-center justify-center text-white text-2xl shadow-md">
+                    🧊
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-kid font-bold text-lg sm:text-xl text-indigo-900 leading-tight">
+                            รูบิค 3D ฝึกแก้สำหรับเด็ก
+                        </h1>
+                        <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[10px] font-extrabold tracking-wide shadow-sm">
+                            PRO
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500">ปัดหมุนตรงบนลูกบาศก์ 3D ได้ทุกแถว (รวมแถวกลาง) พร้อมโหมดเซียน!</p>
+                </div>
+            </div>
+
+            <!-- สถิติและปุ่มตั้งค่าเสียง/ป้ายชื่อด้าน -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-bold text-indigo-800">
+                    <span>🔄</span>
+                    <span>หมุนแล้ว:</span>
+                    <span id="move-counter" class="text-indigo-600">0</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-bold text-emerald-800">
+                    <span>🎯</span>
+                    <span>เหลือ:</span>
+                    <span id="steps-left-counter" class="text-emerald-600">0</span>
+                </div>
+                <button id="btn-labels" onclick="toggleLabels()" title="เปิด/ปิด ป้ายชื่อด้าน U D F B R L"
+                    class="btn-game px-3 py-1.5 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 text-xs sm:text-sm font-bold">
+                    🏷️ ป้ายด้าน: เปิด
+                </button>
+                <button id="btn-sound" onclick="toggleSound()" title="เปิด/ปิด เสียงประกอบ"
+                    class="btn-game px-3 py-1.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs sm:text-sm font-bold">
+                    🔊 เสียง
+                </button>
+            </div>
+        </header>
+
+        <!-- เลย์เอาต์หลัก: ซ้าย 3D Stage / ขวา แผงผู้ช่วยและโหมดต่างๆ -->
+        <main class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-start">
+
+            <!-- คอลัมน์ซ้าย: เวทีรูบิค 3D -->
+            <section id="stage-wrapper" class="lg:col-span-7 rounded-3xl shadow-xl border-2 border-indigo-200 flex flex-col">
+
+                <!-- แถบปุ่มด้านบนของหน้าต่าง 3D -->
+                <div class="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+                    <div class="flex items-center gap-1.5 pointer-events-auto">
+                        <span id="stage-mode-badge" class="bg-white/90 backdrop-blur px-3 py-1.5 rounded-2xl text-xs font-bold text-indigo-700 border border-indigo-200 shadow-sm">
+                            👆 ปัดบนลูกบาศก์เพื่อหมุน
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1.5 pointer-events-auto">
+                        <button onclick="resetCamera()" title="รีเซ็ตมุมกล้องกลับด้านหน้า"
+                            class="btn-game bg-white/95 hover:bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-2xl shadow-md text-xs font-bold flex items-center gap-1">
+                            <span>🎥</span><span class="hidden sm:inline">มุมเดิม</span>
+                        </button>
+                        <button id="btn-fullscreen-3d" onclick="toggleFullscreen3D()" title="ขยาย/ย่อ หน้าต่าง 3D เต็มจอ"
+                            class="btn-game bg-white/95 hover:bg-indigo-50 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-2xl shadow-md text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                            <span id="fs-btn-icon">⛶</span>
+                            <span id="fs-btn-label">ขยาย 3D เต็มจอ</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ปุ่ม + / - ขยาย-ย่อขนาดโมเดล 3D (ใช้ได้ทั้งจอปกติและเต็มจอ) -->
+                <div class="absolute top-16 right-3 z-20 flex flex-col items-center gap-1 bg-white/90 backdrop-blur p-1.5 rounded-2xl shadow-md border border-indigo-200">
+                    <button id="btn-zoom-in" onclick="zoom3D(0.18)" title="ขยายขนาดรูบิค 3D (+)"
+                        class="btn-game w-9 h-9 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-extrabold text-xl flex items-center justify-center leading-none">
+                        +
+                    </button>
+                    <button id="zoom-level-text" onclick="resetZoom3D()" title="แตะเพื่อรีเซ็ตขนาด 100%"
+                        class="text-[10px] font-bold text-indigo-700 hover:bg-indigo-50 px-1.5 py-0.5 rounded-lg transition-colors">
+                        100%
+                    </button>
+                    <button id="btn-zoom-out" onclick="zoom3D(-0.18)" title="ย่อขนาดรูบิค 3D (-)"
+                        class="btn-game w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-extrabold text-xl flex items-center justify-center leading-none">
+                        −
+                    </button>
+                </div>
+
+                <!-- พื้นที่แคนวาส Three.js -->
+                <div id="canvas-container" class="flex-1"></div>
+
+                <!-- กล่องแจ้งเตือนกรณีเบราว์เซอร์ไม่รองรับ WebGL -->
+                <div id="webgl-fallback" class="hidden absolute inset-0 z-30 flex flex-col items-center justify-center p-6 text-center bg-indigo-50/95">
+                    <div class="text-5xl mb-2">🧊</div>
+                    <h2 class="text-lg font-bold text-indigo-900">ไม่สามารถเปิดกราฟิก 3D ได้</h2>
+                    <p id="webgl-fallback-msg" class="text-sm text-slate-600 mt-1 max-w-sm">
+                        กรุณาเปิดใช้งาน WebGL หรือรีเฟรชหน้าเว็บใหม่อีกครั้ง
+                    </p>
+                </div>
+
+                <!-- แถบควบคุมลอยตัวเมื่ออยู่ในโหมดขยาย 3D เต็มจอ -->
+                <div id="fullscreen-hud" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-xl bg-white/95 backdrop-blur-md rounded-3xl p-3 border-2 border-indigo-200 shadow-2xl flex flex-col gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-2xl shrink-0">🤖</span>
+                        <p id="fs-tutor-text" class="text-xs sm:text-sm font-semibold text-slate-700 line-clamp-2 flex-1">
+                            ปัดบนลูกบาศก์เพื่อบิดหมุน หรือกดขอคำใบ้ได้เลย!
+                        </p>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1.5">
+                        <button onclick="showHint()" class="btn-game py-2 px-1.5 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-slate-900 font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1">
+                            <span>💡</span><span>คำใบ้</span>
+                        </button>
+                        <button onclick="doOneSolveStep()" class="btn-game py-2 px-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1">
+                            <span>▶️</span><span>1 ขั้น</span>
+                        </button>
+                        <button onclick="optimizeCurrentCubePro()" class="btn-game py-2 px-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1">
+                            <span>🧠</span><span>เซียน</span>
+                        </button>
+                        <button onclick="undoLastMove()" class="btn-game py-2 px-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1">
+                            <span>↩️</span><span>ย้อน</span>
+                        </button>
+                        <button onclick="resetCamera()" class="btn-game py-2 px-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1">
+                            <span>🎥</span><span>มุมเดิม</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- คอลัมน์ขวา: พี่บอทผู้ช่วยสอน + แท็บควบคุม 3 โหมด -->
+            <section class="lg:col-span-5 flex flex-col gap-3">
+
+                <!-- กล่องพี่บอทผู้ช่วยสอน -->
+                <div class="bg-white/95 rounded-3xl p-4 shadow-md border-2 border-indigo-100 flex items-start gap-3">
+                    <div id="tutor-avatar" class="w-12 h-12 rounded-2xl bg-indigo-100 flex items-center justify-center text-3xl shrink-0 shadow-inner">
+                        🤖
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <h2 id="tutor-title" class="font-bold text-indigo-900 text-sm sm:text-base">
+                                สวัสดีจ้า! พร้อมฝึกรูบิค 3D กันไหม?
+                            </h2>
+                            <span id="tutor-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-bold">
+                                พร้อมลุย!
+                            </span>
+                        </div>
+                        <p id="tutor-message" class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                            ลองกดปุ่มสุ่มสีด้านล่าง แล้วใช้มือปัดหมุนลูกบาศก์ตามลูกศรสีทอง 3D ได้เลยนะ!
+                        </p>
+                    </div>
+                </div>
+
+                <!-- แถบเลือกโหมด 3 แท็บ -->
+                <div class="bg-white/95 rounded-3xl p-3 sm:p-4 shadow-md border-2 border-indigo-100 flex flex-col gap-3">
+                    <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
+                        <button id="tab-practice" onclick="switchTab('practice')"
+                            class="py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-indigo-600 text-white shadow">
+                            🎮 เล่น & แก้
+                        </button>
+                        <button id="tab-drills" onclick="switchTab('drills')"
+                            class="py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-white/70">
+                            🏆 ด่านฝึกเด็ก
+                        </button>
+                        <button id="tab-real" onclick="switchTab('real')"
+                            class="py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-white/70">
+                            🎨 แก้ของจริง
+                        </button>
+                    </div>
+
+                    <!-- ==================== แท็บ 1: เล่น & แก้ ==================== -->
+                    <div id="panel-practice" class="flex flex-col gap-3">
+                        <!-- เลือกระดับความยากในการสุ่ม -->
+                        <div>
+                            <div class="text-xs font-bold text-slate-500 mb-2 flex items-center gap-1">
+                                <span>🎲</span> <span>สุ่มสีเริ่มฝึก (ยิ่งง่ายยิ่งเหมาะกับมือใหม่)</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button onclick="scrambleCube(4, 'ง่าย (4 ขั้น)')" class="btn-game py-2.5 px-2 rounded-2xl bg-emerald-400 hover:bg-emerald-500 text-slate-900 font-bold text-xs sm:text-sm">
+                                    🌱 ง่าย (4)
+                                </button>
+                                <button onclick="scrambleCube(8, 'ปานกลาง (8 ขั้น)')" class="btn-game py-2.5 px-2 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold text-xs sm:text-sm">
+                                    ⭐ กลาง (8)
+                                </button>
+                                <button onclick="scrambleCube(15, 'ท้าทาย (15 ขั้น)')" class="btn-game py-2.5 px-2 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs sm:text-sm">
+                                    🔥 ยาก (15)
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- แถวปุ่มผู้ช่วยแก้ -->
+                        <div class="pt-2 border-t border-slate-100">
+                            <div class="text-xs font-bold text-slate-500 mb-2 flex items-center gap-1">
+                                <span>🪄</span> <span>ตัวช่วยสอนแก้ทีละขั้น</span>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                <button id="btn-hint" onclick="showHint()" class="btn-game py-2.5 px-2 rounded-2xl bg-yellow-400 hover:bg-yellow-500 text-slate-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-1">
+                                    <span>💡</span><span>ขอคำใบ้</span>
+                                </button>
+                                <button id="btn-step" onclick="doOneSolveStep()" class="btn-game py-2.5 px-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1">
+                                    <span>▶️</span><span>แก้ 1 ขั้น</span>
+                                </button>
+                                <button id="btn-auto" onclick="toggleAutoSolve()" class="btn-game py-2.5 px-2 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1">
+                                    <span>✨</span><span>แก้ออโต้</span>
+                                </button>
+                                <button id="btn-pro-opt" onclick="optimizeCurrentCubePro()" class="btn-game py-2.5 px-2 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1">
+                                    <span>🧠⚡</span><span>เซียนลดขั้น</span>
+                                </button>
+                                <button onclick="undoLastMove()" class="btn-game py-2.5 px-2 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-1">
+                                    <span>↩️</span><span>ย้อนกลับ</span>
+                                </button>
+                                <button onclick="resetCube()" class="btn-game py-2.5 px-2 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs sm:text-sm flex items-center justify-center gap-1">
+                                    <span>🔄</span><span>รีเซ็ต</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ความเร็วการหมุน -->
+                        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-slate-500">🐢 ความเร็วการหมุน:</span>
+                            <div class="flex gap-1.5">
+                                <button id="spd-slow" onclick="setAnimSpeed('slow')" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-100">
+                                    ช้ามาก
+                                </button>
+                                <button id="spd-normal" onclick="setAnimSpeed('normal')" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-600 text-white">
+                                    พอดี
+                                </button>
+                                <button id="spd-fast" onclick="setAnimSpeed('fast')" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-100">
+                                    ไวลื่น
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==================== แท็บ 2: ด่านฝึกเด็ก ==================== -->
+                    <div id="panel-drills" class="hidden flex-col gap-2.5">
+                        <div class="text-xs text-slate-500">
+                            เลือกด่านฝึกสูตรยอดฮิตสำหรับเด็ก ลูกศรสีทอง 3D จะชี้ให้ปัดตามทีละขั้นจนจำได้ขึ้นใจ!
+                        </div>
+                        <button onclick="startDrill('warmup')" class="btn-game w-full text-left p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 flex items-center gap-3">
+                            <span class="text-2xl">🌱</span>
+                            <div class="flex-1">
+                                <div class="font-bold text-emerald-900 text-sm">ด่าน 1: อุ่นเครื่อง 3 ขั้น</div>
+                                <div class="text-xs text-emerald-700">ฝึกมองลูกศร 3D แล้วปัดแก้กลับให้ครบทุกหน้า</div>
+                            </div>
+                        </button>
+                        <button onclick="startDrill('sexy_right')" class="btn-game w-full text-left p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 flex items-center gap-3">
+                            <span class="text-2xl">⚡</span>
+                            <div class="flex-1">
+                                <div class="font-bold text-amber-900 text-sm">ด่าน 2: ท่าไม้ตายมือขวา (R U R' U')</div>
+                                <div class="text-xs text-amber-700">ทำครบ 6 รอบ ลูกบาศก์จะกลับมาสมบูรณ์อย่างมหัศจรรย์!</div>
+                            </div>
+                        </button>
+                        <button onclick="startDrill('sexy_left')" class="btn-game w-full text-left p-3 rounded-2xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 flex items-center gap-3">
+                            <span class="text-2xl">🌀</span>
+                            <div class="flex-1">
+                                <div class="font-bold text-sky-900 text-sm">ด่าน 3: ท่าไม้ตายมือซ้าย (L' U' L U)</div>
+                                <div class="text-xs text-sky-700">ฝึกนิ้วซ้ายให้คล่อง ครบ 6 รอบกลับมาสวยเหมือนเดิม</div>
+                            </div>
+                        </button>
+                        <button onclick="startDrill('checker')" class="btn-game w-full text-left p-3 rounded-2xl bg-purple-50 hover:bg-purple-100 border-2 border-purple-200 flex items-center gap-3">
+                            <span class="text-2xl">♟️</span>
+                            <div class="flex-1">
+                                <div class="font-bold text-purple-900 text-sm">ด่าน 4: ลายตารางหมากรุกเท่ๆ</div>
+                                <div class="text-xs text-purple-700">ฝึกปัดแถวกลาง M, E, S สร้างลายตารางหมากรุก!</div>
+                            </div>
+                        </button>
+
+                        <!-- กล่องสถานะด่านฝึก -->
+                        <div id="drill-status-box" class="hidden p-3 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-between gap-2">
+                            <div class="text-xs font-bold text-indigo-900" id="drill-progress-text">กำลังฝึก...</div>
+                            <button onclick="exitDrillMode()" class="px-2.5 py-1 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-rose-600 hover:bg-rose-50">
+                                ออกด่าน
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ==================== แท็บ 3: แก้ของจริง (กรอกสีครบ 6 ด้าน) ==================== -->
+                    <div id="panel-real" class="hidden flex-col gap-3">
+                        <!-- แถบความคืบหน้าการระบายสีครบ 54 ช่อง -->
+                        <div class="bg-indigo-50/90 border border-indigo-200 rounded-2xl p-2.5">
+                            <div class="flex items-center justify-between text-xs font-bold text-indigo-900 mb-1.5">
+                                <span>🎨 ระบายสีให้ตรงกับรูบิคจริง (ครบทั้ง 6 ด้าน)</span>
+                                <span id="paint-total-count" class="text-indigo-600">54 / 54 ช่อง</span>
+                            </div>
+                            <div class="w-full h-2 bg-indigo-200/70 rounded-full overflow-hidden">
+                                <div id="paint-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-200" style="width: 100%;"></div>
+                            </div>
+                            <p class="text-[11px] text-slate-600 mt-1.5">
+                                เลือกสีพู่กันด้านล่าง แล้ว <b>แตะสติกเกอร์บนลูกบาศก์ 3D</b> (จุดกลางทั้ง 6 หน้าล็อกไว้เป็นหลักเพื่อไม่ให้หลงทิศ)
+                            </p>
+                        </div>
+
+                        <!-- ปุ่มหมุนกล้องไปเล็งตรงหน้าทั้ง 6 ด้าน -->
+                        <div>
+                            <div class="text-[11px] font-bold text-slate-500 mb-1.5">📷 แตะเพื่อหันกล้องเล็งตรงแต่ละด้าน:</div>
+                            <div class="grid grid-cols-6 gap-1">
+                                <button onclick="focusFace('U')" class="btn-game py-1.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-[11px] font-bold">บน U</button>
+                                <button onclick="focusFace('F')" class="btn-game py-1.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 text-[11px] font-bold">หน้า F</button>
+                                <button onclick="focusFace('R')" class="btn-game py-1.5 rounded-xl bg-rose-100 border border-rose-300 text-rose-900 text-[11px] font-bold">ขวา R</button>
+                                <button onclick="focusFace('L')" class="btn-game py-1.5 rounded-xl bg-orange-100 border border-orange-300 text-orange-900 text-[11px] font-bold">ซ้าย L</button>
+                                <button onclick="focusFace('B')" class="btn-game py-1.5 rounded-xl bg-blue-100 border border-blue-300 text-blue-900 text-[11px] font-bold">หลัง B</button>
+                                <button onclick="focusFace('D')" class="btn-game py-1.5 rounded-xl bg-yellow-100 border border-yellow-300 text-yellow-900 text-[11px] font-bold">ล่าง D</button>
+                            </div>
+                        </div>
+
+                        <!-- จานสีพู่กัน 6 สี พร้อมตัวนับ x/9 -->
+                        <div>
+                            <div class="text-[11px] font-bold text-slate-500 mb-1.5">🖌️ เลือกสีพู่กัน (แต่ละสีต้องมีครบ 9 ช่อง):</div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button id="brush-U" onclick="selectPaintBrush('U')" class="paint-swatch-active py-2 px-2 rounded-2xl bg-white border-2 border-slate-300 text-slate-800 font-bold text-xs flex items-center justify-between transition-all">
+                                    <span>⬜ ขาว</span>
+                                    <span id="cnt-U" class="px-1.5 py-0.5 rounded-lg bg-slate-100 text-[11px]">9/9</span>
+                                </button>
+                                <button id="brush-D" onclick="selectPaintBrush('D')" class="py-2 px-2 rounded-2xl bg-yellow-300 border-2 border-yellow-500 text-slate-900 font-bold text-xs flex items-center justify-between transition-all">
+                                    <span>🟨 เหลือง</span>
+                                    <span id="cnt-D" class="px-1.5 py-0.5 rounded-lg bg-white/70 text-[11px]">9/9</span>
+                                </button>
+                                <button id="brush-F" onclick="selectPaintBrush('F')" class="py-2 px-2 rounded-2xl bg-emerald-500 border-2 border-emerald-700 text-white font-bold text-xs flex items-center justify-between transition-all">
+                                    <span>🟩 เขียว</span>
+                                    <span id="cnt-F" class="px-1.5 py-0.5 rounded-lg bg-black/20 text-[11px]">9/9</span>
+                                </button>
+                                <button id="brush-B" onclick="selectPaintBrush('B')" class="py-2 px-2 rounded-2xl bg-blue-500 border-2 border-blue-700 text-white font-bold text-xs flex items-center justify-between transition-all">
+                                    <span>🟦 น้ำเงิน</span>
+                                    <span id="cnt-B" class="px-1.5 py-0.5 rounded-lg bg-black/20 text-[11px]">9/9</span>
+                                </button>
+                                <button id="brush-R" onclick="selectPaintBrush('R')" class="py-2 px-2 rounded-2xl bg-red-500 border-2 border-red-700 text-white font-bold text-xs flex items-center justify-between transition-all">
+                                    <span>🟥 แดง</span>
+                                    <span id="cnt-R" class="px-1.5 py-0.5 rounded-lg bg-black/20 text-[11px]">9/9</span>
+                                </button>
+                                <button id="brush-L" onclick="selectPaintBrush('L')" class="py-2 px-2 rounded-2xl bg-orange-500 border-2 border-orange-700 text-white font-bold text-xs flex items-center justify-between transition-all">
+                                    <span>🟧 ส้ม</span>
+                                    <span id="cnt-L" class="px-1.5 py-0.5 rounded-lg bg-black/20 text-[11px]">9/9</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ปุ่มช่วยจัดการในโหมดระบายสี -->
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button onclick="clearPaintToGray()" class="btn-game py-2 px-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold text-xs flex items-center justify-center gap-1">
+                                <span>🧹</span><span>ล้างสีเริ่มระบายใหม่</span>
+                            </button>
+                            <button onclick="fillSampleScrambledPaint()" class="btn-game py-2 px-2 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold text-xs flex items-center justify-center gap-1">
+                                <span>🎲</span><span>ลองสุ่มสีตัวอย่าง</span>
+                            </button>
+                        </div>
+
+                        <!-- ปุ่มหลัก: โหมดเซียนวิเคราะห์ลดขั้นตอน vs โหมดฝึกเด็ก 7 ขั้น -->
+                        <div class="flex flex-col gap-2">
+                            <button onclick="solvePaintedCubePro()" class="btn-game w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 text-white font-kid font-bold text-base flex items-center justify-center gap-2 shadow-lg">
+                                <span>🧠⚡</span><span>ปุ่มเซียน: วิเคราะห์ลดขั้นตอนให้เร็วที่สุด!</span>
+                            </button>
+                            <button onclick="solvePaintedCube()" class="btn-game w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-kid font-bold text-sm flex items-center justify-center gap-2 shadow-sm">
+                                <span>🔍</span><span>คำนวณวิธีแก้แบบฝึกเด็ก (7 ขั้นตอน)</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        /* =====================================================================
+           1. ค่าคงที่สี นิยามการหมุนทั้ง 18 ท่า (รวมแถวกลาง M, E, S) และสถานะแอป
+           ===================================================================== */
+        const COLORS = {
+            U: { hex: '#FFFFFF', border: '#CBD5E1', text: '#334155', name: 'ขาว', label: 'U' },
+            D: { hex: '#FACC15', border: '#CA8A04', text: '#422006', name: 'เหลือง', label: 'D' },
+            F: { hex: '#22C55E', border: '#15803D', text: '#052E16', name: 'เขียว', label: 'F' },
+            B: { hex: '#3B82F6', border: '#1D4ED8', text: '#EFF6FF', name: 'น้ำเงิน', label: 'B' },
+            R: { hex: '#EF4444', border: '#B91C1C', text: '#FEF2F2', name: 'แดง', label: 'R' },
+            L: { hex: '#F97316', border: '#C2410C', text: '#FFF7ED', name: 'ส้ม', label: 'L' },
+            X: { hex: '#CBD5E1', border: '#94A3B8', text: '#475569', name: 'ว่าง', label: '' }
+        };
+
+        const OUTER_MOVES = ['U', "U'", 'D', "D'", 'F', "F'", 'B', "B'", 'R', "R'", 'L', "L'"];
+
+        // นิยามทิศทางการหมุนตามกฎมือขวาของ Three.js (dir = ±1 คือ ±90 องศา)
+        const MOVE_DEFS = {
+            "U":  { axis: 'y', layer:  1, dir: -1, inverse: "U'", desc: 'ปัดแถวบน (สีขาว) ไปทางซ้าย' },
+            "U'": { axis: 'y', layer:  1, dir:  1, inverse: "U",  desc: 'ปัดแถวบน (สีขาว) ไปทางขวา' },
+            "D":  { axis: 'y', layer: -1, dir:  1, inverse: "D'", desc: 'ปัดแถวล่าง (สีเหลือง) ไปทางขวา' },
+            "D'": { axis: 'y', layer: -1, dir: -1, inverse: "D",  desc: 'ปัดแถวล่าง (สีเหลือง) ไปทางซ้าย' },
+            "F":  { axis: 'z', layer:  1, dir: -1, inverse: "F'", desc: 'หมุนหน้า (สีเขียว) ตามเข็มนาฬิกา' },
+            "F'": { axis: 'z', layer:  1, dir:  1, inverse: "F",  desc: 'หมุนหน้า (สีเขียว) ทวนเข็มนาฬิกา' },
+            "B":  { axis: 'z', layer: -1, dir:  1, inverse: "B'", desc: 'หมุนหลัง (สีน้ำเงิน) ตามเข็มนาฬิกา' },
+            "B'": { axis: 'z', layer: -1, dir: -1, inverse: "B",  desc: 'หมุนหลัง (สีน้ำเงิน) ทวนเข็มนาฬิกา' },
+            "R":  { axis: 'x', layer:  1, dir: -1, inverse: "R'", desc: 'ปัดแถวขวา (สีแดง) ขึ้นด้านบน' },
+            "R'": { axis: 'x', layer:  1, dir:  1, inverse: "R",  desc: 'ปัดแถวขวา (สีแดง) ลงด้านล่าง' },
+            "L":  { axis: 'x', layer: -1, dir:  1, inverse: "L'", desc: 'ปัดแถวซ้าย (สีส้ม) ลงด้านล่าง' },
+            "L'": { axis: 'x', layer: -1, dir: -1, inverse: "L",  desc: 'ปัดแถวซ้าย (สีส้ม) ขึ้นด้านบน' },
+            "M":  { axis: 'x', layer:  0, dir:  1, inverse: "M'", desc: 'ปัดแถวกลางแนวตั้งลงด้านล่าง' },
+            "M'": { axis: 'x', layer:  0, dir: -1, inverse: "M",  desc: 'ปัดแถวกลางแนวตั้งขึ้นด้านบน' },
+            "E":  { axis: 'y', layer:  0, dir:  1, inverse: "E'", desc: 'ปัดแถวกลางแนวนอนไปทางขวา' },
+            "E'": { axis: 'y', layer:  0, dir: -1, inverse: "E",  desc: 'ปัดแถวกลางแนวนอนไปทางซ้าย' },
+            "S":  { axis: 'z', layer:  0, dir: -1, inverse: "S'", desc: 'หมุนแถวกลางด้านหน้าตามเข็มนาฬิกา' },
+            "S'": { axis: 'z', layer:  0, dir:  1, inverse: "S",  desc: 'หมุนแถวกลางด้านหน้าทวนเข็มนาฬิกา' }
+        };
+
+        // คู่สีตรงข้ามมาตรฐานและลำดับดัชนีหน้าของ BoxGeometry ใน Three.js
+        // BoxGeometry Material Index: 0:+x(R), 1:-x(L), 2:+y(U), 3:-y(D), 4:+z(F), 5:-z(B)
+        const MAT_INDEX_TO_NORMAL = [
+            new THREE.Vector3(1, 0, 0),
+            new THREE.Vector3(-1, 0, 0),
+            new THREE.Vector3(0, 1, 0),
+            new THREE.Vector3(0, -1, 0),
+            new THREE.Vector3(0, 0, 1),
+            new THREE.Vector3(0, 0, -1)
+        ];
+
+        // ตัวแปร Three.js หลัก
+        let scene, camera, renderer, cubeGroup, pivotGroup, hintArrowGroup;
+        let cubies = [];
+        let stickerMaterialsCache = {};
+        let blackBodyMat = null;
+        let arrowShaftGeo = null;
+        let arrowHeadGeo = null;
+        let arrowMat = null;
+
+        // สถานะเกมและการควบคุม
+        let isAnimating = false;
+        let currentAnim = null;
+        let moveQueue = [];
+        let solutionStack = [];      // ย้อนหลัง: pop() คือขั้นถัดไปที่ต้องทำ
+        let solutionStages = [];     // ชื่อขั้นตอนคู่กับ solutionStack
+        let userHistory = [];        // ประวัติการหมุนสำหรับ Undo
+        let moveCount = 0;
+        let hasScrambled = false;
+        let isAutoSolving = false;
+        let autoSolveTimer = null;
+
+        // สถานะ UI / โหมด
+        let showLabels = true;
+        let soundEnabled = true;
+        let animDurationMs = 240;
+        let activeHintMove = null;
+        let activeDrill = null;
+        let isPaintMode = false;
+        let selectedBrush = 'U';
+        let isFullscreen3D = false;
+
+        // สถานะกล้องและการซูม (+ / -)
+        let camTheta = Math.PI / 4;
+        let camPhi = Math.PI / 3;
+        let targetCamTheta = null;
+        let targetCamPhi = null;
+        let baseFitRadius = 7.2;
+        let zoomScale = 1.0;
+        let targetZoomScale = 1.0;
+        const MIN_ZOOM = 0.60;
+        const MAX_ZOOM = 1.85;
+        let camRadius = 7.2;
+        let lastCanvasW = 0;
+        let lastCanvasH = 0;
+
+        // ระบบเสียง Tone.js (โหลดแบบปลอดภัยไม่ให้แอปค้าง)
+        let synth = null;
+        function ensureAudio() {
+            if (!soundEnabled || typeof Tone === 'undefined') return null;
+            try {
+                if (Tone.context && Tone.context.state !== 'running') {
+                    Tone.start().catch(() => {});
+                }
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.08, sustain: 0.02, release: 0.12 }
+                    }).toDestination();
+                    synth.volume.value = -10;
+                }
+                return synth;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function playMoveSound(isPrime = false) {
+            const s = ensureAudio();
+            if (!s) return;
+            try {
+                s.triggerAttackRelease(isPrime ? 'E4' : 'G4', '32n');
+            } catch (e) {}
+        }
+
+        function playPaintSound() {
+            const s = ensureAudio();
+            if (!s) return;
+            try {
+                s.triggerAttackRelease('C5', '64n');
+            } catch (e) {}
+        }
+
+        function playSuccessSound() {
+            const s = ensureAudio();
+            if (!s) return;
+            try {
+                const now = Tone.now();
+                s.triggerAttackRelease('C5', '16n', now);
+                s.triggerAttackRelease('E5', '16n', now + 0.08);
+                s.triggerAttackRelease('G5', '16n', now + 0.16);
+                s.triggerAttackRelease('C6', '8n', now + 0.24);
+            } catch (e) {}
+        }
+
+        /* =====================================================================
+           2. ระบบแคชพื้นผิวสติกเกอร์และสร้างโมเดลรูบิค 3D (60fps + ไม่จอดำ)
+           ===================================================================== */
+        function getStickerMaterial(colorKey, centerLabel = '') {
+            const cacheKey = `${colorKey}_${centerLabel}`;
+            if (stickerMaterialsCache[cacheKey]) return stickerMaterialsCache[cacheKey];
+
+            const cfg = COLORS[colorKey] || COLORS.X;
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            // พื้นสีดำขอบพลาสติกรูบิค
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, 0, 256, 256);
+
+            // สติกเกอร์มุมโค้งสีสดใส
+            const pad = 18;
+            const r = 34;
+            const x = pad, y = pad, w = 256 - pad * 2, h = 256 - pad * 2;
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+
+            ctx.fillStyle = cfg.hex;
+            ctx.fill();
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = cfg.border;
+            ctx.stroke();
+
+            // แสงเงามันวาวด้านบนของสติกเกอร์
+            const grad = ctx.createLinearGradient(0, y, 0, y + h * 0.55);
+            grad.addColorStop(0, 'rgba(255,255,255,0.34)');
+            grad.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            // วาดตัวอักษรกำกับหน้า (U, D, F, B, R, L) เฉพาะจุดกึ่งกลาง
+            if (centerLabel) {
+                ctx.fillStyle = cfg.text;
+                ctx.font = '700 96px Fredoka, Kanit, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(centerLabel, 128, 134);
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.anisotropy = 4;
+            tex.needsUpdate = true;
+
+            const mat = new THREE.MeshLambertMaterial({
+                map: tex,
+                emissive: new THREE.Color(0x000000),
+                emissiveIntensity: 0
+            });
+            stickerMaterialsCache[cacheKey] = mat;
+            return mat;
+        }
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            if (!container) return false;
+
+            // ตรวจสอบว่า Three.js โหลดสำเร็จหรือไม่
+            if (typeof THREE === 'undefined') {
+                showWebGLFallback('ไม่สามารถโหลดไลบรารี Three.js ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
+                return false;
+            }
+
+            scene = new THREE.Scene();
+            // ไม่ตั้งพื้นหลังทึบใน scene เพื่อให้เห็นพื้นหลังไล่สีสว่างของ CSS (ป้องกันจอดำ)
+
+            const initW = Math.max(container.clientWidth || 320, 200);
+            const initH = Math.max(container.clientHeight || 360, 200);
+
+            camera = new THREE.PerspectiveCamera(42, initW / initH, 0.1, 100);
+
+            try {
+                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            } catch (err1) {
+                try {
+                    renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+                } catch (err2) {
+                    showWebGLFallback('เบราว์เซอร์ของคุณปิดใช้งาน WebGL อยู่ จึงไม่สามารถแสดงภาพ 3D ได้');
+                    return false;
+                }
+            }
+
+            renderer.setClearColor(0x000000, 0);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(initW, initH, false);
+            container.innerHTML = '';
+            container.appendChild(renderer.domElement);
+
+            // แสงสว่างรอบทิศทางเพื่อให้สีรูบิคสดใสทุกด้าน ไม่มีมุมมืด
+            const ambient = new THREE.AmbientLight(0xffffff, 0.94);
+            scene.add(ambient);
+
+            const hemi = new THREE.HemisphereLight(0xffffff, 0xdbeafe, 0.42);
+            scene.add(hemi);
+
+            const dir1 = new THREE.DirectionalLight(0xffffff, 0.45);
+            dir1.position.set(8, 12, 10);
+            scene.add(dir1);
+
+            const dir2 = new THREE.DirectionalLight(0xe0e7ff, 0.25);
+            dir2.position.set(-8, -6, -8);
+            scene.add(dir2);
+
+            cubeGroup = new THREE.Group();
+            scene.add(cubeGroup);
+
+            pivotGroup = new THREE.Group();
+            scene.add(pivotGroup);
+
+            hintArrowGroup = new THREE.Group();
+            scene.add(hintArrowGroup);
+
+            // แคชวัสดุและเรขาคณิตที่ใช้ซ้ำ
+            blackBodyMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+            arrowShaftGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.72, 12);
+            arrowHeadGeo = new THREE.ConeGeometry(0.20, 0.36, 14);
+            arrowMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+            buildRubiksCube();
+            setupControls();
+
+            // ซิงก์ขนาดแคนวาสทันทีและเฝ้าดูการเปลี่ยนแปลงขนาดด้วย ResizeObserver
+            syncRendererSize(true);
+            if (typeof ResizeObserver !== 'undefined') {
+                const ro = new ResizeObserver(() => syncRendererSize(true));
+                ro.observe(container);
+            }
+            window.addEventListener('resize', () => syncRendererSize(true));
+            requestAnimationFrame(() => syncRendererSize(true));
+            return true;
+        }
+
+        function showWebGLFallback(msg) {
+            const el = document.getElementById('webgl-fallback');
+            const msgEl = document.getElementById('webgl-fallback-msg');
+            if (msgEl && msg) msgEl.textContent = msg;
+            if (el) el.classList.remove('hidden');
+        }
+
+        function buildRubiksCube() {
+            // เคลียร์ชิ้นส่วนเดิมหากมี
+            while (cubeGroup.children.length > 0) {
+                cubeGroup.remove(cubeGroup.children[0]);
+            }
+            while (pivotGroup.children.length > 0) {
+                pivotGroup.remove(pivotGroup.children[0]);
+            }
+            cubies = [];
+
+            const boxGeo = new THREE.BoxGeometry(0.95, 0.95, 0.95);
+            const spacing = 1.0;
+
+            for (let x = -1; x <= 1; x++) {
+                for (let y = -1; y <= 1; y++) {
+                    for (let z = -1; z <= 1; z++) {
+                        // กำหนดสีเริ่มต้นตามด้านนอกของลูกบาศก์
+                        const faceColors = [
+                            x ===  1 ? 'R' : null, // 0: +x
+                            x === -1 ? 'L' : null, // 1: -x
+                            y ===  1 ? 'U' : null, // 2: +y
+                            y === -1 ? 'D' : null, // 3: -y
+                            z ===  1 ? 'F' : null, // 4: +z
+                            z === -1 ? 'B' : null  // 5: -z
+                        ];
+
+                        const isCenter = (Math.abs(x) + Math.abs(y) + Math.abs(z)) === 1;
+                        const mats = faceColors.map(col => {
+                            if (!col) return blackBodyMat;
+                            const lbl = (isCenter && showLabels) ? COLORS[col].label : '';
+                            // clone material สำหรับแต่ละ cubie เผื่อไฮไลต์หรือเปลี่ยนสีเฉพาะจุดได้ไม่กระทบชิ้นอื่น
+                            return getStickerMaterial(col, lbl).clone();
+                        });
+
+                        const mesh = new THREE.Mesh(boxGeo, mats);
+                        mesh.position.set(x * spacing, y * spacing, z * spacing);
+                        mesh.userData = {
+                            gx: x, gy: y, gz: z,
+                            isCenter: isCenter,
+                            faceColors: faceColors
+                        };
+
+                        cubeGroup.add(mesh);
+                        cubies.push(mesh);
+                    }
+                }
+            }
+        }
+
+        function refreshCenterLabels() {
+            for (const c of cubies) {
+                if (!c.userData.isCenter) continue;
+                const fc = c.userData.faceColors;
+                for (let i = 0; i < 6; i++) {
+                    if (fc[i]) {
+                        const lbl = showLabels ? COLORS[fc[i]].label : '';
+                        c.material[i] = getStickerMaterial(fc[i], lbl).clone();
+                    }
+                }
+            }
+        }
+
+        /* =====================================================================
+           3. กล้อง การปรับขนาดคงสัดส่วน 1:1 การซูม (+ / -) และโหมดเต็มจอ
+           ===================================================================== */
+        function updateCameraPosition() {
+            if (!camera) return;
+            const sinPhi = Math.sin(camPhi);
+            camera.position.set(
+                camRadius * sinPhi * Math.sin(camTheta),
+                camRadius * Math.cos(camPhi),
+                camRadius * sinPhi * Math.cos(camTheta)
+            );
+            camera.lookAt(0, 0, 0);
+        }
+
+        function syncRendererSize(forceRender = false) {
+            if (!renderer || !camera) return;
+            const container = document.getElementById('canvas-container');
+            if (!container) return;
+
+            const rect = container.getBoundingClientRect();
+            const w = Math.floor(rect.width);
+            const h = Math.floor(rect.height);
+            if (w < 20 || h < 20) return;
+
+            if (w !== lastCanvasW || h !== lastCanvasH || forceRender) {
+                lastCanvasW = w;
+                lastCanvasH = h;
+                const aspect = w / h;
+                camera.aspect = aspect;
+
+                // ปรับระยะกล้องอัตโนมัติบนจอแนวตั้ง เพื่อให้รูบิคไม่ถูกตัดขอบและคงรูปทรง 1:1
+                baseFitRadius = aspect < 1 ? Math.min(11.6, 7.2 / Math.max(0.55, aspect)) : 7.2;
+                camRadius = baseFitRadius / zoomScale;
+
+                camera.updateProjectionMatrix();
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.setSize(w, h, false);
+                updateCameraPosition();
+
+                if (scene) renderer.render(scene, camera);
+            }
+        }
+
+        function resetCamera() {
+            targetCamTheta = Math.PI / 4;
+            targetCamPhi = Math.PI / 3;
+            resetZoom3D();
+        }
+
+        function zoom3D(delta) {
+            targetZoomScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, +(targetZoomScale + delta).toFixed(2)));
+            updateZoomUI();
+        }
+
+        function resetZoom3D() {
+            targetZoomScale = 1.0;
+            updateZoomUI();
+        }
+
+        function updateZoomUI() {
+            const pct = Math.round(targetZoomScale * 100);
+            const label = document.getElementById('zoom-level-text');
+            const btnIn = document.getElementById('btn-zoom-in');
+            const btnOut = document.getElementById('btn-zoom-out');
+            if (label) label.textContent = `${pct}%`;
+            if (btnIn) btnIn.disabled = targetZoomScale >= MAX_ZOOM - 0.01;
+            if (btnOut) btnOut.disabled = targetZoomScale <= MIN_ZOOM + 0.01;
+        }
+
+        function focusFace(face) {
+            const presets = {
+                F: { theta: 0, phi: Math.PI / 2 },
+                R: { theta: Math.PI / 2, phi: Math.PI / 2 },
+                B: { theta: Math.PI, phi: Math.PI / 2 },
+                L: { theta: -Math.PI / 2, phi: Math.PI / 2 },
+                U: { theta: 0, phi: 0.14 },
+                D: { theta: 0, phi: Math.PI - 0.14 }
+            };
+            const p = presets[face];
+            if (!p) return;
+            targetCamTheta = p.theta;
+            targetCamPhi = p.phi;
+        }
+
+        function toggleFullscreen3D() {
+            const wrapper = document.getElementById('stage-wrapper');
+            const hud = document.getElementById('fullscreen-hud');
+            const icon = document.getElementById('fs-btn-icon');
+            const label = document.getElementById('fs-btn-label');
+
+            isFullscreen3D = !isFullscreen3D;
+            if (isFullscreen3D) {
+                wrapper.classList.add('is-fullscreen');
+                if (hud && !isPaintMode) hud.classList.remove('hidden');
+                if (icon) icon.textContent = '🗗';
+                if (label) label.textContent = 'ย่อกลับ';
+                document.body.style.overflow = 'hidden';
+            } else {
+                wrapper.classList.remove('is-fullscreen');
+                if (hud) hud.classList.add('hidden');
+                if (icon) icon.textContent = '⛶';
+                if (label) label.textContent = 'ขยาย 3D เต็มจอ';
+                document.body.style.overflow = '';
+            }
+
+            // บังคับอัปเดตสัดส่วนแคนวาสทันทีเพื่อไม่ให้ภาพยืดหรือเบี้ยว
+            lastCanvasW = 0;
+            lastCanvasH = 0;
+            syncRendererSize(true);
+            requestAnimationFrame(() => syncRendererSize(true));
+        }
+
+        window.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && isFullscreen3D) toggleFullscreen3D();
+        });
+
+        /* =====================================================================
+           4. ระบบควบคุมเมาส์และสัมผัส: ปัดหมุนลูกบาศก์โดยตรง (รวมแถวกลาง) + ระบายสี + หมุนกล้อง
+           ===================================================================== */
+        function setupControls() {
+            const el = renderer.domElement;
+            const raycaster = new THREE.Raycaster();
+
+            let pointerActive = false;
+            let dragMode = 'none'; // 'orbit' | 'cube' | 'paint'
+            let startX = 0, startY = 0;
+            let lastX = 0, lastY = 0;
+            let hitInfo = null;
+            let hasTriggeredCubeMove = false;
+            let pinchStartDist = 0;
+            let pinchStartZoom = 1.0;
+
+            const getNDC = (clientX, clientY) => {
+                const rect = el.getBoundingClientRect();
+                return new THREE.Vector2(
+                    ((clientX - rect.left) / rect.width) * 2 - 1,
+                    -((clientY - rect.top) / rect.height) * 2 + 1
+                );
+            };
+
+            const projectPointToScreen = (worldVec) => {
+                const v = worldVec.clone().project(camera);
+                const rect = el.getBoundingClientRect();
+                return {
+                    x: (v.x * 0.5 + 0.5) * rect.width,
+                    y: (-v.y * 0.5 + 0.5) * rect.height
+                };
+            };
+
+            const snapToCardinal = (v) => {
+                const ax = Math.abs(v.x), ay = Math.abs(v.y), az = Math.abs(v.z);
+                if (ax >= ay && ax >= az) return new THREE.Vector3(Math.sign(v.x), 0, 0);
+                if (ay >= ax && ay >= az) return new THREE.Vector3(0, Math.sign(v.y), 0);
+                return new THREE.Vector3(0, 0, Math.sign(v.z));
+            };
+
+            const raycastCube = (clientX, clientY) => {
+                raycaster.setFromCamera(getNDC(clientX, clientY), camera);
+                const hits = raycaster.intersectObjects(cubies, false);
+                if (hits.length === 0) return null;
+                const hit = hits[0];
+                const worldNormal = hit.face.normal.clone()
+                    .transformDirection(hit.object.matrixWorld);
+                return {
+                    cubie: hit.object,
+                    point: hit.point.clone(),
+                    worldNormal: snapToCardinal(worldNormal),
+                    matIndex: hit.face.materialIndex
+                };
+            };
+
+            const onStart = (clientX, clientY) => {
+                ensureAudio();
+                targetCamTheta = null;
+                targetCamPhi = null;
+                pointerActive = true;
+                startX = lastX = clientX;
+                startY = lastY = clientY;
+                hasTriggeredCubeMove = false;
+
+                hitInfo = raycastCube(clientX, clientY);
+                if (hitInfo) {
+                    dragMode = isPaintMode ? 'paint' : 'cube';
+                } else {
+                    dragMode = 'orbit';
+                }
+            };
+
+            const onMove = (clientX, clientY) => {
+                if (!pointerActive) return;
+                const dxTotal = clientX - startX;
+                const dyTotal = clientY - startY;
+                const dx = clientX - lastX;
+                const dy = clientY - lastY;
+                lastX = clientX;
+                lastY = clientY;
+
+                // ในโหมดระบายสี หากลากเกิน 8px ให้เปลี่ยนเป็นการหมุนมุมกล้องดูด้านอื่น
+                if (dragMode === 'paint') {
+                    if (Math.hypot(dxTotal, dyTotal) > 8) {
+                        dragMode = 'orbit';
+                    } else {
+                        return;
+                    }
+                }
+
+                if (dragMode === 'orbit') {
+                    camTheta -= dx * 0.0085;
+                    camPhi = Math.max(0.12, Math.min(Math.PI - 0.12, camPhi - dy * 0.0085));
+                    updateCameraPosition();
+                    return;
+                }
+
+                if (dragMode === 'cube' && !hasTriggeredCubeMove && !isAnimating && hitInfo) {
+                    const dist = Math.hypot(dxTotal, dyTotal);
+                    if (dist < 18) return;
+
+                    // หาแกนสัมผัส 2 แกนบนหน้าลูกบาศก์ที่นิ้วแตะอยู่
+                    const n = hitInfo.worldNormal;
+                    const tangents = [];
+                    if (Math.abs(n.x) < 0.5) tangents.push(new THREE.Vector3(1, 0, 0));
+                    if (Math.abs(n.y) < 0.5) tangents.push(new THREE.Vector3(0, 1, 0));
+                    if (Math.abs(n.z) < 0.5) tangents.push(new THREE.Vector3(0, 0, 1));
+
+                    const p0 = projectPointToScreen(hitInfo.point);
+                    const drag2D = { x: dxTotal / dist, y: dyTotal / dist };
+
+                    let bestAxis = null;
+                    let bestDot = 0;
+                    for (const t of tangents) {
+                        const p1 = projectPointToScreen(hitInfo.point.clone().add(t));
+                        const vx = p1.x - p0.x;
+                        const vy = p1.y - p0.y;
+                        const len = Math.hypot(vx, vy);
+                        if (len < 0.001) continue;
+                        const dot = (vx / len) * drag2D.x + (vy / len) * drag2D.y;
+                        if (Math.abs(dot) > Math.abs(bestDot)) {
+                            bestDot = dot;
+                            bestAxis = t.clone();
+                        }
+                    }
+
+                    if (!bestAxis || Math.abs(bestDot) < 0.25) return;
+
+                    // ทิศทางการปัดจริงในโลก 3D -> cross product กับ normal ได้แกนหมุนและทิศหมุนทันที!
+                    const dragVec3D = bestAxis.multiplyScalar(bestDot >= 0 ? 1 : -1);
+                    const rotVec = new THREE.Vector3().crossVectors(n, dragVec3D);
+                    const rotCard = snapToCardinal(rotVec);
+
+                    let rotAxis = 'x', rotDir = 1, layerVal = 0;
+                    const { gx, gy, gz } = hitInfo.cubie.userData;
+                    if (Math.abs(rotCard.x) > 0.5) {
+                        rotAxis = 'x'; rotDir = Math.sign(rotCard.x); layerVal = gx;
+                    } else if (Math.abs(rotCard.y) > 0.5) {
+                        rotAxis = 'y'; rotDir = Math.sign(rotCard.y); layerVal = gy;
+                    } else {
+                        rotAxis = 'z'; rotDir = Math.sign(rotCard.z); layerVal = gz;
+                    }
+
+                    // ค้นหารหัสท่าหมุนที่ตรงกับ (rotAxis, layerVal, rotDir) รวมทั้งชั้นนอกและแถวกลาง M, E, S
+                    const moveCode = Object.keys(MOVE_DEFS).find(k => {
+                        const d = MOVE_DEFS[k];
+                        return d.axis === rotAxis && d.layer === layerVal && d.dir === rotDir;
+                    });
+
+                    if (moveCode) {
+                        hasTriggeredCubeMove = true;
+                        handleUserMove(moveCode);
+                    }
+                }
+            };
+
+            const onEnd = () => {
+                // ในโหมดระบายสี หากแตะแล้วปล่อยโดยไม่ลาก = ระบายสีลงบนสติกเกอร์นั้น!
+                if (pointerActive && dragMode === 'paint' && hitInfo) {
+                    paintCubieSticker(hitInfo.cubie, hitInfo.matIndex, selectedBrush);
+                }
+                pointerActive = false;
+                dragMode = 'none';
+                hitInfo = null;
+            };
+
+            // เมาส์
+            el.addEventListener('mousedown', e => {
+                if (e.button !== 0) return;
+                onStart(e.clientX, e.clientY);
+            });
+            window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+            window.addEventListener('mouseup', onEnd);
+
+            // สัมผัส (1 นิ้วปัด/หมุน, 2 นิ้วถ่างซูม)
+            el.addEventListener('touchstart', e => {
+                if (e.touches.length === 2) {
+                    pointerActive = false;
+                    const t1 = e.touches[0], t2 = e.touches[1];
+                    pinchStartDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+                    pinchStartZoom = targetZoomScale;
+                    e.preventDefault();
+                    return;
+                }
+                if (e.touches.length === 1) {
+                    e.preventDefault();
+                    onStart(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+
+            el.addEventListener('touchmove', e => {
+                if (e.touches.length === 2 && pinchStartDist > 10) {
+                    const t1 = e.touches[0], t2 = e.touches[1];
+                    const curDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+                    const scaleFactor = curDist / pinchStartDist;
+                    targetZoomScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, +(pinchStartZoom * scaleFactor).toFixed(2)));
+                    updateZoomUI();
+                    e.preventDefault();
+                    return;
+                }
+                if (e.touches.length === 1) {
+                    e.preventDefault();
+                    onMove(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+
+            el.addEventListener('touchend', e => {
+                if (e.touches.length < 2) pinchStartDist = 0;
+                onEnd();
+            });
+            el.addEventListener('touchcancel', onEnd);
+
+            // ลูกกลิ้งเมาส์ซูมเข้า-ออก
+            el.addEventListener('wheel', e => {
+                e.preventDefault();
+                zoom3D(e.deltaY < 0 ? 0.12 : -0.12);
+            }, { passive: false });
+        }
+
+        /* =====================================================================
+           5. ระบบแอนิเมชันการหมุนชั้นลูกบาศก์ + คิวการหมุน + ลูกศร 3D สีทองนำทาง
+           ===================================================================== */
+        function enqueueMove(moveCode, options = {}) {
+            moveQueue.push({ moveCode, ...options });
+            if (!isAnimating) processNextMove();
+        }
+
+        function processNextMove() {
+            if (isAnimating || moveQueue.length === 0) return;
+            const item = moveQueue.shift();
+            const def = MOVE_DEFS[item.moveCode];
+            if (!def) {
+                processNextMove();
+                return;
+            }
+
+            isAnimating = true;
+            if (!item.keepHint) clearHintHighlight();
+
+            // รวบรวม cubie ในชั้นที่ต้องการหมุนเข้าสู่ pivotGroup
+            pivotGroup.rotation.set(0, 0, 0);
+            pivotGroup.position.set(0, 0, 0);
+            const activeCubies = [];
+
+            for (const c of cubies) {
+                const coord = def.axis === 'x' ? c.userData.gx
+                            : def.axis === 'y' ? c.userData.gy
+                            : c.userData.gz;
+                if (coord === def.layer) {
+                    activeCubies.push(c);
+                    pivotGroup.attach(c);
+                }
+            }
+
+            if (!item.silent) playMoveSound(item.moveCode.endsWith("'"));
+
+            currentAnim = {
+                moveCode: item.moveCode,
+                def,
+                cubies: activeCubies,
+                startTime: performance.now(),
+                duration: item.duration || animDurationMs,
+                targetAngle: def.dir * (Math.PI / 2),
+                onComplete: item.onComplete || null
+            };
+        }
+
+        function finishCurrentAnimation() {
+            const anim = currentAnim;
+            if (!anim) return;
+
+            pivotGroup.rotation[anim.def.axis] = anim.targetAngle;
+            pivotGroup.updateMatrixWorld(true);
+
+            // ปลด cubies กลับเข้า cubeGroup และปัดเศษพิกัดให้เป็นจำนวนเต็มเป๊ะ (-1, 0, 1)
+            for (const c of anim.cubies) {
+                cubeGroup.attach(c);
+                c.position.x = Math.round(c.position.x);
+                c.position.y = Math.round(c.position.y);
+                c.position.z = Math.round(c.position.z);
+
+                // ปัดมุมหมุนเป็นทวีคูณของ 90 องศา เพื่อไม่ให้เกิดความคลาดเคลื่อนสะสม
+                c.rotation.x = Math.round(c.rotation.x / (Math.PI / 2)) * (Math.PI / 2);
+                c.rotation.y = Math.round(c.rotation.y / (Math.PI / 2)) * (Math.PI / 2);
+                c.rotation.z = Math.round(c.rotation.z / (Math.PI / 2)) * (Math.PI / 2);
+
+                c.userData.gx = Math.round(c.position.x);
+                c.userData.gy = Math.round(c.position.y);
+                c.userData.gz = Math.round(c.position.z);
+                c.updateMatrixWorld(true);
+            }
+
+            pivotGroup.rotation.set(0, 0, 0);
+            currentAnim = null;
+            isAnimating = false;
+
+            if (anim.onComplete) anim.onComplete();
+            if (moveQueue.length > 0) processNextMove();
+        }
+
+        // สร้างลูกศร 3D สีทองเรืองแสงรอบชั้นเป้าหมาย
+        function clearHintHighlight() {
+            activeHintMove = null;
+            while (hintArrowGroup.children.length > 0) {
+                hintArrowGroup.remove(hintArrowGroup.children[0]);
+            }
+            for (const c of cubies) {
+                for (const m of c.material) {
+                    if (m && m.emissive) {
+                        m.emissive.setHex(0x000000);
+                        m.emissiveIntensity = 0;
+                    }
+                }
+            }
+        }
+
+        function highlightHint(moveCode) {
+            clearHintHighlight();
+            const def = MOVE_DEFS[moveCode];
+            if (!def) return;
+            activeHintMove = moveCode;
+
+            // เตรียมเวกเตอร์แกนหมุนสำหรับคำนวณทิศลูกศร 4 ด้านรอบชั้นนั้น
+            const rotVec = new THREE.Vector3(
+                def.axis === 'x' ? def.dir : 0,
+                def.axis === 'y' ? def.dir : 0,
+                def.axis === 'z' ? def.dir : 0
+            );
+
+            const offset = 1.72;
+            const layerPos = def.layer * 1.0;
+            let anchorPoints = [];
+
+            if (def.axis === 'x') {
+                anchorPoints = [
+                    new THREE.Vector3(layerPos,  offset,  0),
+                    new THREE.Vector3(layerPos, -offset,  0),
+                    new THREE.Vector3(layerPos,  0,  offset),
+                    new THREE.Vector3(layerPos,  0, -offset)
+                ];
+            } else if (def.axis === 'y') {
+                anchorPoints = [
+                    new THREE.Vector3( offset, layerPos,  0),
+                    new THREE.Vector3(-offset, layerPos,  0),
+                    new THREE.Vector3( 0, layerPos,  offset),
+                    new THREE.Vector3( 0, layerPos, -offset)
+                ];
+            } else {
+                anchorPoints = [
+                    new THREE.Vector3( offset,  0, layerPos),
+                    new THREE.Vector3(-offset,  0, layerPos),
+                    new THREE.Vector3( 0,  offset, layerPos),
+                    new THREE.Vector3( 0, -offset, layerPos)
+                ];
+            }
+
+            const upVec = new THREE.Vector3(0, 1, 0);
+            for (const pt of anchorPoints) {
+                const radial = pt.clone();
+                if (def.axis === 'x') radial.x = 0;
+                if (def.axis === 'y') radial.y = 0;
+                if (def.axis === 'z') radial.z = 0;
+
+                const tangent = new THREE.Vector3().crossVectors(rotVec, radial).normalize();
+
+                const arrow = new THREE.Group();
+                const shaft = new THREE.Mesh(arrowShaftGeo, arrowMat);
+                const head = new THREE.Mesh(arrowHeadGeo, arrowMat);
+                head.position.y = 0.48;
+                arrow.add(shaft);
+                arrow.add(head);
+
+                arrow.position.copy(pt);
+                arrow.quaternion.setFromUnitVectors(upVec, tangent);
+                arrow.userData = { basePos: pt.clone(), tangent: tangent.clone() };
+                hintArrowGroup.add(arrow);
+            }
+        }
+
+        /* =====================================================================
+           6. ตรรกะการเล่น คำใบ้ ย้อนกลับ ออโต้ ด่านฝึก และตรวจสอบการแก้สำเร็จ
+           ===================================================================== */
+        function readVirtualCubeFrom3D() {
+            const vCube = [];
+            const dirs = [
+                { vec: new THREE.Vector3( 1,  0,  0), key: '+x' },
+                { vec: new THREE.Vector3(-1,  0,  0), key: '-x' },
+                { vec: new THREE.Vector3( 0,  1,  0), key: '+y' },
+                { vec: new THREE.Vector3( 0, -1,  0), key: '-y' },
+                { vec: new THREE.Vector3( 0,  0,  1), key: '+z' },
+                { vec: new THREE.Vector3( 0,  0, -1), key: '-z' }
+            ];
+
+            for (const c of cubies) {
+                const faces = {};
+                const fc = c.userData.faceColors;
+                c.updateMatrixWorld(true);
+
+                for (let i = 0; i < 6; i++) {
+                    if (!fc[i]) continue;
+                    const worldN = MAT_INDEX_TO_NORMAL[i].clone().transformDirection(c.matrixWorld);
+                    let bestKey = '+x', bestDot = -2;
+                    for (const d of dirs) {
+                        const dot = worldN.dot(d.vec);
+                        if (dot > bestDot) {
+                            bestDot = dot;
+                            bestKey = d.key;
+                        }
+                    }
+                    faces[bestKey] = fc[i];
+                }
+
+                vCube.push({
+                    x: c.userData.gx,
+                    y: c.userData.gy,
+                    z: c.userData.gz,
+                    faces
+                });
+            }
+            return vCube;
+        }
+
+        function isVirtualCubeSolved(vCube) {
+            const sideChecks = [
+                { axis: 'x', val:  1, key: '+x' },
+                { axis: 'x', val: -1, key: '-x' },
+                { axis: 'y', val:  1, key: '+y' },
+                { axis: 'y', val: -1, key: '-y' },
+                { axis: 'z', val:  1, key: '+z' },
+                { axis: 'z', val: -1, key: '-z' }
+            ];
+            for (const sc of sideChecks) {
+                const stickers = vCube
+                    .filter(c => c[sc.axis] === sc.val)
+                    .map(c => c.faces[sc.key]);
+                if (stickers.length !== 9) return false;
+                const first = stickers[0];
+                if (!first || first === 'X') return false;
+                if (!stickers.every(col => col === first)) return false;
+            }
+            return true;
+        }
+
+        function isCubeSolved() {
+            return isVirtualCubeSolved(readVirtualCubeFrom3D());
+        }
+
+        function handleUserMove(moveCode) {
+            if (isAutoSolving) stopAutoSolve();
+
+            enqueueMove(moveCode, {
+                onComplete: () => {
+                    moveCount++;
+                    userHistory.push(moveCode);
+
+                    // โหมดด่านฝึกสูตรต่อเนื่อง
+                    if (activeDrill && activeDrill.type === 'sequence') {
+                        const expected = activeDrill.moves[activeDrill.index];
+                        if (moveCode === expected) {
+                            activeDrill.index++;
+                            updateDrillProgressUI();
+                            if (activeDrill.index >= activeDrill.moves.length) {
+                                const title = activeDrill.title;
+                                exitDrillMode(true);
+                                celebrateWin(`ยอดเยี่ยมมาก! ฝึก "${title}" สำเร็จครบทุกขั้นตอนแล้ว! 🏆`);
+                            } else {
+                                const nextM = activeDrill.moves[activeDrill.index];
+                                highlightHint(nextM);
+                                setTutorMessage(
+                                    `เก่งมาก! ต่อไปท่าที่ ${activeDrill.index + 1}/${activeDrill.moves.length} 👏`,
+                                    `ปัดตามลูกศรสีทอง (<b>${nextM}</b>): ${MOVE_DEFS[nextM].desc}`,
+                                    '🌟',
+                                    `${activeDrill.index + 1}/${activeDrill.moves.length}`
+                                );
+                            }
+                        } else {
+                            // ปัดผิดท่า ให้กดย้อนหรือปัดท่าย้อนกลับ
+                            const fixMove = MOVE_DEFS[moveCode].inverse;
+                            highlightHint(fixMove);
+                            setTutorMessage(
+                                'อุ๊ย! ปัดผิดทิศนิดหน่อยไม่เป็นไรนะ 😊',
+                                `ลองปัดกลับตามลูกศรสีทอง (<b>${fixMove}</b>) หรือกดปุ่ม <b>↩️ ย้อนกลับ</b> จ้า`,
+                                '💡', 'แก้ท่านี้ก่อน'
+                            );
+                        }
+                        updateCountersUI();
+                        return;
+                    }
+
+                    // โหมดเล่นปกติ / แก้ตามคำเฉลย
+                    if (solutionStack.length > 0 && solutionStack[solutionStack.length - 1] === moveCode) {
+                        solutionStack.pop();
+                        if (solutionStages.length > 0) solutionStages.pop();
+
+                        if (isCubeSolved()) {
+                            solutionStack = [];
+                            solutionStages = [];
+                            hasScrambled = false;
+                            celebrateWin('ไชโย!! หนูแก้รูบิค 3D สำเร็จครบทุกหน้าแล้ว! 🎉🏆');
+                        } else if (solutionStack.length > 0) {
+                            const nextM = solutionStack[solutionStack.length - 1];
+                            const stageName = solutionStages[solutionStages.length - 1] || `เหลือ ${solutionStack.length} ขั้น`;
+                            highlightHint(nextM);
+                            setTutorMessage(
+                                'เก่งมาก! ทำถูกแล้ว ไปต่อกันเลย 👍',
+                                `<b>${stageName}</b> • ปัดตามลูกศรสีทอง (<b>${nextM}</b>): ${MOVE_DEFS[nextM].desc}`,
+                                '😄', `เหลือ ${solutionStack.length} ขั้น`
+                            );
+                        }
+                    } else {
+                        // ผู้เล่นหมุนเองนอกเหนือคำใบ้ -> เติมท่าย้อนกลับเข้า stack เพื่อให้แก้กลับได้เสมอ
+                        if (isCubeSolved() && hasScrambled) {
+                            solutionStack = [];
+                            solutionStages = [];
+                            hasScrambled = false;
+                            celebrateWin('ว้าว!! หนูแก้รูบิคได้ด้วยตัวเอง เก่งสุดๆ ไปเลย! 🎉');
+                        } else {
+                            solutionStack.push(MOVE_DEFS[moveCode].inverse);
+                            solutionStages.push('ย้อนท่าที่เพิ่งปัด');
+                            hasScrambled = true;
+                        }
+                    }
+
+                    updateCountersUI();
+                }
+            });
+        }
+
+        function scrambleCube(steps, label) {
+            if (isAnimating) return;
+            if (isAutoSolving) stopAutoSolve();
+            if (activeDrill) exitDrillMode(true);
+            clearHintHighlight();
+
+            // รีเซ็ตก่อนสุ่มใหม่เพื่อให้จำนวนขั้นแม่นยำ
+            buildRubiksCube();
+            solutionStack = [];
+            solutionStages = [];
+            userHistory = [];
+            moveCount = 0;
+            hasScrambled = true;
+
+            const chosen = [];
+            let prevFace = '';
+            for (let i = 0; i < steps; i++) {
+                const candidates = OUTER_MOVES.filter(m => m[0] !== prevFace);
+                const pick = candidates[Math.floor(Math.random() * candidates.length)];
+                chosen.push(pick);
+                prevFace = pick[0];
+            }
+
+            // ใส่ลำดับคำเฉลยย้อนกลับ
+            for (const m of chosen) {
+                solutionStack.push(MOVE_DEFS[m].inverse);
+                solutionStages.push('แก้กลับทีละขั้น');
+            }
+            updateCountersUI();
+
+            setTutorMessage(`กำลังสุ่มสีระดับ ${label}... 🎲`, 'รอดูพี่บอทหมุนแป๊บนึงนะ แล้วมาช่วยกันแก้!', '🎲', 'กำลังสุ่ม');
+
+            chosen.forEach((m, idx) => {
+                enqueueMove(m, {
+                    duration: 110,
+                    silent: idx % 2 === 1,
+                    onComplete: () => {
+                        if (idx === chosen.length - 1) {
+                            showHint(false);
+                        }
+                    }
+                });
+            });
+        }
+
+        function showHint(playSound = true) {
+            if (isAnimating || isPaintMode) return;
+
+            if (activeDrill && activeDrill.type === 'sequence') {
+                const nextM = activeDrill.moves[activeDrill.index];
+                if (nextM) {
+                    highlightHint(nextM);
+                    setTutorMessage(
+                        `คำใบ้ด่านฝึก (${activeDrill.index + 1}/${activeDrill.moves.length}) 💡`,
+                        `ปัดตามลูกศรสีทอง (<b>${nextM}</b>): ${MOVE_DEFS[nextM].desc}`,
+                        '💡', `ท่า ${nextM}`
+                    );
+                }
+                return;
+            }
+
+            if (isCubeSolved()) {
+                setTutorMessage('รูบิคสมบูรณ์ทุกหน้าแล้วจ้า! ✨', 'ลองกดปุ่มสุ่มสี หรือไปที่แท็บ "🎨 แก้ของจริง" เพื่อแก้รูบิคในมือได้เลย!', '😄', 'เสร็จแล้ว!');
+                return;
+            }
+
+            if (solutionStack.length === 0) {
+                // คำนวณวิธีแก้ให้อัตโนมัติหาก stack ว่าง
+                const vCube = readVirtualCubeFrom3D();
+                const pro = runProOptimizer(vCube);
+                if (pro && pro.bestMoves.length > 0) {
+                    solutionStack = pro.bestMoves.slice().reverse();
+                    solutionStages = pro.bestMoves.map((_, i) => `ขั้นที่ ${i + 1}/${pro.bestMoves.length}`).reverse();
+                    updateCountersUI();
+                } else {
+                    return;
+                }
+            }
+
+            const nextMove = solutionStack[solutionStack.length - 1];
+            const stageText = solutionStages[solutionStages.length - 1] || `เหลืออีก ${solutionStack.length} ขั้น`;
+            highlightHint(nextMove);
+            if (playSound) playPaintSound();
+
+            setTutorMessage(
+                `คำใบ้จากพี่บอท: หมุนท่า ${nextMove} 💡`,
+                `<b>${stageText}</b> • ${MOVE_DEFS[nextMove].desc} (ปัดตามลูกศรสีทองบนลูกบาศก์เลย!)`,
+                '💡', `เหลือ ${solutionStack.length} ขั้น`
+            );
+        }
+
+        function doOneSolveStep() {
+            if (isAnimating || isPaintMode) return;
+
+            if (activeDrill && activeDrill.type === 'sequence') {
+                const nextM = activeDrill.moves[activeDrill.index];
+                if (nextM) handleUserMove(nextM);
+                return;
+            }
+
+            if (isCubeSolved()) {
+                setTutorMessage('แก้เสร็จเรียบร้อยแล้วจ้า! 🎉', 'กดปุ่มสุ่มสีใหม่เพื่อฝึกต่อได้เลย', '🥳', 'สำเร็จ!');
+                return;
+            }
+
+            if (solutionStack.length === 0) showHint(false);
+            if (solutionStack.length === 0) return;
+
+            const nextMove = solutionStack[solutionStack.length - 1];
+            handleUserMove(nextMove);
+        }
+
+        function toggleAutoSolve() {
+            if (isPaintMode) return;
+            if (isAutoSolving) {
+                stopAutoSolve();
+                return;
+            }
+            if (isCubeSolved()) {
+                setTutorMessage('รูบิคสมบูรณ์อยู่แล้วจ้า ✨', 'ลองกดสุ่มสีก่อนนะแล้วค่อยกดแก้ออโต้!', '😄', 'เสร็จแล้ว');
+                return;
+            }
+            if (solutionStack.length === 0) showHint(false);
+            if (solutionStack.length === 0) return;
+
+            isAutoSolving = true;
+            const btn = document.getElementById('btn-auto');
+            if (btn) btn.innerHTML = '<span>⏹️</span><span>หยุดออโต้</span>';
+
+            const stepNext = () => {
+                if (!isAutoSolving) return;
+                if (isCubeSolved() || solutionStack.length === 0) {
+                    stopAutoSolve();
+                    return;
+                }
+                if (isAnimating) {
+                    autoSolveTimer = setTimeout(stepNext, 60);
+                    return;
+                }
+                const nextMove = solutionStack[solutionStack.length - 1];
+                highlightHint(nextMove);
+                const stageText = solutionStages[solutionStages.length - 1] || `เหลือ ${solutionStack.length} ขั้น`;
+                setTutorMessage(
+                    `กำลังแก้ออโต้: ท่า ${nextMove} ✨`,
+                    `<b>${stageText}</b> • ${MOVE_DEFS[nextMove].desc}`,
+                    '🤖', `เหลือ ${solutionStack.length} ขั้น`
+                );
+
+                enqueueMove(nextMove, {
+                    keepHint: false,
+                    onComplete: () => {
+                        moveCount++;
+                        solutionStack.pop();
+                        if (solutionStages.length > 0) solutionStages.pop();
+                        updateCountersUI();
+
+                        if (isCubeSolved() || solutionStack.length === 0) {
+                            stopAutoSolve();
+                            hasScrambled = false;
+                            celebrateWin('พี่บอทแก้ออโต้ให้ดูจนครบทุกหน้าแล้ว! ตาหนูฝึกเองบ้างนะ 🎉');
+                        } else {
+                            autoSolveTimer = setTimeout(stepNext, 160);
+                        }
+                    }
+                });
+            };
+            stepNext();
+        }
+
+        function stopAutoSolve() {
+            isAutoSolving = false;
+            if (autoSolveTimer) {
+                clearTimeout(autoSolveTimer);
+                autoSolveTimer = null;
+            }
+            const btn = document.getElementById('btn-auto');
+            if (btn) btn.innerHTML = '<span>✨</span><span>แก้ออโต้</span>';
+        }
+
+        function undoLastMove() {
+            if (isAnimating || isPaintMode) return;
+            if (isAutoSolving) stopAutoSolve();
+            if (userHistory.length === 0) {
+                setTutorMessage('ยังไม่มีท่าให้ย้อนกลับจ้า 😅', 'ลองปัดหมุนลูกบาศก์ดูก่อนนะ', '🤖', 'ว่างอยู่');
+                return;
+            }
+            const last = userHistory.pop();
+            const inv = MOVE_DEFS[last].inverse;
+
+            enqueueMove(inv, {
+                onComplete: () => {
+                    if (activeDrill && activeDrill.type === 'sequence') {
+                        const nextM = activeDrill.moves[activeDrill.index];
+                        if (nextM) highlightHint(nextM);
+                    } else {
+                        if (solutionStack.length > 0 && solutionStack[solutionStack.length - 1] === inv) {
+                            solutionStack.pop();
+                            if (solutionStages.length > 0) solutionStages.pop();
+                        } else {
+                            solutionStack.push(last);
+                            solutionStages.push('แก้กลับ');
+                        }
+                    }
+                    updateCountersUI();
+                    setTutorMessage('ย้อนกลับ 1 ขั้นเรียบร้อยแล้ว! ↩️', 'ลองปัดต่อตามลูกศรสีทองได้เลยจ้า', '👍', 'ย้อนแล้ว');
+                }
+            });
+        }
+
+        function resetCube() {
+            if (isAnimating) return;
+            if (isAutoSolving) stopAutoSolve();
+            if (activeDrill) exitDrillMode(true);
+            clearHintHighlight();
+            buildRubiksCube();
+            solutionStack = [];
+            solutionStages = [];
+            userHistory = [];
+            moveCount = 0;
+            hasScrambled = false;
+            updateCountersUI();
+            if (isPaintMode) updatePaintCountsUI();
+            setTutorMessage('รีเซ็ตลูกบาศก์กลับสมบูรณ์แล้ว! ✨', 'พร้อมเริ่มเล่น สุ่มสี หรือระบายสีแก้ของจริงได้เลย', '🧊', 'สมบูรณ์');
+        }
+
+        /* =====================================================================
+           7. โหมดด่านฝึกเด็ก (Drills)
+           ===================================================================== */
+        function startDrill(id) {
+            if (isAnimating) return;
+            if (isAutoSolving) stopAutoSolve();
+            clearHintHighlight();
+
+            if (id === 'warmup') {
+                switchTab('practice');
+                scrambleCube(3, 'อุ่นเครื่อง 3 ขั้น');
+                return;
+            }
+
+            buildRubiksCube();
+            solutionStack = [];
+            solutionStages = [];
+            userHistory = [];
+            moveCount = 0;
+            hasScrambled = true;
+
+            let title = '';
+            let moves = [];
+            if (id === 'sexy_right') {
+                title = "ท่าไม้ตายมือขวา (R U R' U' × 6)";
+                for (let i = 0; i < 6; i++) moves.push('R', 'U', "R'", "U'");
+            } else if (id === 'sexy_left') {
+                title = "ท่าไม้ตายมือซ้าย (L' U' L U × 6)";
+                for (let i = 0; i < 6; i++) moves.push("L'", "U'", 'L', 'U');
+            } else if (id === 'checker') {
+                title = 'ลายตารางหมากรุก (M2 E2 S2)';
+                moves = ['M', 'M', 'E', 'E', 'S', 'S'];
+            }
+
+            activeDrill = { type: 'sequence', id, title, moves, index: 0 };
+            updateDrillProgressUI();
+            updateCountersUI();
+
+            const firstMove = moves[0];
+            highlightHint(firstMove);
+            setTutorMessage(
+                `เริ่มด่าน: ${title} 🏆`,
+                `ปัดตามลูกศรสีทอง (<b>${firstMove}</b>): ${MOVE_DEFS[firstMove].desc}`,
+                '🔥', `1/${moves.length}`
+            );
+        }
+
+        function updateDrillProgressUI() {
+            const box = document.getElementById('drill-status-box');
+            const txt = document.getElementById('drill-progress-text');
+            if (!box || !txt) return;
+            if (activeDrill) {
+                box.classList.remove('hidden');
+                txt.textContent = `${activeDrill.title} • ขั้นที่ ${Math.min(activeDrill.index + 1, activeDrill.moves.length)} / ${activeDrill.moves.length}`;
+            } else {
+                box.classList.add('hidden');
+            }
+        }
+
+        function exitDrillMode(silent = false) {
+            activeDrill = null;
+            updateDrillProgressUI();
+            clearHintHighlight();
+            if (!silent) {
+                setTutorMessage('ออกจากด่านฝึกแล้วจ้า 😊', 'เลือกด่านใหม่หรือสลับไปเล่นอิสระได้เลย', '🤖', 'พร้อมลุย');
+            }
+        }
+
+        /* =====================================================================
+           8. โหมดแก้ของจริง: ระบายสีครบทั้ง 6 ด้าน (54 ช่อง) + ตรวจสอบความถูกต้อง
+           ===================================================================== */
+        function selectPaintBrush(colorKey) {
+            selectedBrush = colorKey;
+            ['U', 'D', 'F', 'B', 'R', 'L'].forEach(k => {
+                const el = document.getElementById(`brush-${k}`);
+                if (!el) return;
+                if (k === colorKey) el.classList.add('paint-swatch-active');
+                else el.classList.remove('paint-swatch-active');
+            });
+        }
+
+        function paintCubieSticker(cubie, matIndex, colorKey) {
+            if (!cubie || !cubie.userData.faceColors[matIndex]) return;
+
+            // ล็อกจุดกึ่งกลางทั้ง 6 หน้าเพื่อให้เด็กไม่หลงทิศเวลาถือรูบิคจริงเทียบ
+            if (cubie.userData.isCenter) {
+                setTutorMessage(
+                    'จุดตรงกลางแต่ละหน้าถูกล็อกไว้เป็นหลักจ้า 🔒',
+                    'ให้หนูหันรูบิคจริงให้จุดตรงกลางตรงกัน (บนขาว, หน้าเขียว, ขวาแดง) แล้วแตะระบายช่องรอบๆ นะ!',
+                    '🧭', 'ล็อกจุดกลาง'
+                );
+                return;
+            }
+
+            cubie.userData.faceColors[matIndex] = colorKey;
+            cubie.material[matIndex] = getStickerMaterial(colorKey, '').clone();
+            playPaintSound();
+            updatePaintCountsUI();
+        }
+
+        function clearPaintToGray() {
+            if (isAnimating) return;
+            clearHintHighlight();
+            buildRubiksCube();
+            for (const c of cubies) {
+                if (c.userData.isCenter) continue;
+                const fc = c.userData.faceColors;
+                for (let i = 0; i < 6; i++) {
+                    if (fc[i]) {
+                        fc[i] = 'X';
+                        c.material[i] = getStickerMaterial('X', '').clone();
+                    }
+                }
+            }
+            updatePaintCountsUI();
+            setTutorMessage(
+                'ล้างสีเรียบร้อย! เริ่มระบายตามรูบิคจริงได้เลย 🎨',
+                'แตะปุ่ม "บน U / หน้า F / ขวา R..." เพื่อหมุนกล้องไปทีละด้าน แล้วแตะเติมสีให้ครบ 54 ช่องจ้า',
+                '🖌️', '6 / 54 ช่อง'
+            );
+        }
+
+        function fillSampleScrambledPaint() {
+            if (isAnimating) return;
+            clearHintHighlight();
+            buildRubiksCube();
+
+            // สุ่มท่าจริง 12 ท่าบนโมเดล 3D เพื่อให้ได้ตัวอย่างสีที่แก้ได้ 100%
+            let prev = '';
+            const sampleMoves = [];
+            for (let i = 0; i < 12; i++) {
+                const cands = OUTER_MOVES.filter(m => m[0] !== prev);
+                const pick = cands[Math.floor(Math.random() * cands.length)];
+                sampleMoves.push(pick);
+                prev = pick[0];
+            }
+
+            // หมุนแบบฉับไว
+            sampleMoves.forEach((m, idx) => {
+                enqueueMove(m, {
+                    duration: 45,
+                    silent: idx % 3 !== 0,
+                    onComplete: () => {
+                        if (idx === sampleMoves.length - 1) {
+                            updatePaintCountsUI();
+                            setTutorMessage(
+                                'สุ่มสีตัวอย่างทั้ง 6 ด้านเรียบร้อย! 🎲',
+                                'ลองกด <b>"🧠⚡ ปุ่มเซียน: วิเคราะห์ลดขั้นตอนให้เร็วที่สุด!"</b> เพื่อดูความเทพได้เลย!',
+                                '🧠', 'ครบ 54/54 ช่อง'
+                            );
+                        }
+                    }
+                });
+            });
+        }
+
+        function updatePaintCountsUI() {
+            const counts = { U: 0, D: 0, F: 0, B: 0, R: 0, L: 0 };
+            let paintedTotal = 0;
+
+            for (const c of cubies) {
+                for (const col of c.userData.faceColors) {
+                    if (col && counts[col] !== undefined) {
+                        counts[col]++;
+                        paintedTotal++;
+                    }
+                }
+            }
+
+            Object.keys(counts).forEach(k => {
+                const el = document.getElementById(`cnt-${k}`);
+                if (!el) return;
+                el.textContent = `${counts[k]}/9`;
+                el.classList.toggle('text-rose-600', counts[k] > 9);
+            });
+
+            const totalEl = document.getElementById('paint-total-count');
+            const barEl = document.getElementById('paint-progress-bar');
+            if (totalEl) totalEl.textContent = `${paintedTotal} / 54 ช่อง`;
+            if (barEl) barEl.style.width = `${Math.round((paintedTotal / 54) * 100)}%`;
+        }
+
+        // ตรวจสอบความถูกต้องของสีทั้ง 54 ช่องก่อนคำนวณวิธีแก้
+        function validateVirtualCube(vCube) {
+            const counts = { U: 0, D: 0, F: 0, B: 0, R: 0, L: 0 };
+            let missing = 0;
+            for (const c of vCube) {
+                for (const col of Object.values(c.faces)) {
+                    if (col === 'X' || !counts.hasOwnProperty(col)) missing++;
+                    else counts[col]++;
+                }
+            }
+            if (missing > 0) {
+                return `ยังมีช่องสีเทาที่ไม่ได้ระบายอีก <b>${missing} ช่อง</b> กรุณาระบายให้ครบทั้ง 54 ช่องก่อนนะจ๊ะ`;
+            }
+
+            const badColors = [];
+            for (const [k, cnt] of Object.entries(counts)) {
+                if (cnt !== 9) badColors.push(`สี${COLORS[k].name} (${cnt}/9)`);
+            }
+            if (badColors.length > 0) {
+                return `จำนวนสีไม่ครบ 9 ช่อง: <b>${badColors.join(', ')}</b> กรุณาตรวจเช็กสีอีกทีนะจ๊ะ`;
+            }
+
+            // ตรวจว่าทุกชิ้นขอบ (12 ชิ้น) และชิ้นมุม (8 ชิ้น) เป็นคู่สีที่เป็นไปได้จริง
+            const OPP = { U: 'D', D: 'U', F: 'B', B: 'F', R: 'L', L: 'R' };
+            const seenEdges = new Set();
+            const seenCorners = new Set();
+
+            for (const c of vCube) {
+                const vals = Object.values(c.faces);
+                if (vals.length === 2) {
+                    if (vals[0] === vals[1] || OPP[vals[0]] === vals[1]) {
+                        return `พบชิ้นขอบที่มีสีซ้ำหรือสีตรงข้ามอยู่ติดกัน (${COLORS[vals[0]].name}-${COLORS[vals[1]].name}) กรุณาตรวจสีอีกครั้งจ้า`;
+                    }
+                    const key = vals.slice().sort().join('');
+                    if (seenEdges.has(key)) {
+                        return `พบชิ้นขอบสีซ้ำกัน (${COLORS[vals[0]].name}-${COLORS[vals[1]].name}) กรุณาตรวจสีอีกครั้งจ้า`;
+                    }
+                    seenEdges.add(key);
+                } else if (vals.length === 3) {
+                    const unique = new Set(vals);
+                    if (unique.size !== 3 || OPP[vals[0]] === vals[1] || OPP[vals[0]] === vals[2] || OPP[vals[1]] === vals[2]) {
+                        return `พบชิ้นมุมที่มีสีซ้ำหรือสีตรงข้ามอยู่ติดกัน กรุณาตรวจสีมุมอีกครั้งจ้า`;
+                    }
+                    const key = vals.slice().sort().join('');
+                    if (seenCorners.has(key)) {
+                        return `พบชิ้นมุมสีซ้ำกัน กรุณาตรวจสีมุมอีกครั้งจ้า`;
+                    }
+                    seenCorners.add(key);
+                }
+            }
+            return null;
+        }
+
+        /* =====================================================================
+           9. เครื่องยนต์แก้รูบิคจำลอง (Virtual Cube + LBL 7 ขั้นสำหรับเด็ก)
+           ===================================================================== */
+        function applyVirtualMove(vCube, moveCode) {
+            const def = MOVE_DEFS[moveCode];
+            if (!def) return;
+            const { axis, layer, dir } = def;
+
+            const rotFaceKey = (ax, d, key) => {
+                if (ax === 'x') {
+                    const pos = { '+y': '+z', '+z': '-y', '-y': '-z', '-z': '+y', '+x': '+x', '-x': '-x' };
+                    const neg = { '+y': '-z', '-z': '-y', '-y': '+z', '+z': '+y', '+x': '+x', '-x': '-x' };
+                    return d > 0 ? pos[key] : neg[key];
+                }
+                if (ax === 'y') {
+                    const pos = { '+z': '+x', '+x': '-z', '-z': '-x', '-x': '+z', '+y': '+y', '-y': '-y' };
+                    const neg = { '+z': '-x', '-x': '-z', '-z': '+x', '+x': '+z', '+y': '+y', '-y': '-y' };
+                    return d > 0 ? pos[key] : neg[key];
+                }
+                const pos = { '+x': '+y', '+y': '-x', '-x': '-y', '-y': '+x', '+z': '+z', '-z': '-z' };
+                const neg = { '+x': '-y', '-y': '-x', '-x': '+y', '+y': '+x', '+z': '+z', '-z': '-z' };
+                return d > 0 ? pos[key] : neg[key];
+            };
+
+            for (const c of vCube) {
+                const coord = axis === 'x' ? c.x : axis === 'y' ? c.y : c.z;
+                if (coord !== layer) continue;
+
+                let nx = c.x, ny = c.y, nz = c.z;
+                if (axis === 'x') {
+                    ny = dir > 0 ? -c.z : c.z;
+                    nz = dir > 0 ?  c.y : -c.y;
+                } else if (axis === 'y') {
+                    nx = dir > 0 ?  c.z : -c.z;
+                    nz = dir > 0 ? -c.x :  c.x;
+                } else {
+                    nx = dir > 0 ? -c.y :  c.y;
+                    ny = dir > 0 ?  c.x : -c.x;
+                }
+                c.x = nx; c.y = ny; c.z = nz;
+
+                const newFaces = {};
+                for (const [k, v] of Object.entries(c.faces)) {
+                    newFaces[rotFaceKey(axis, dir, k)] = v;
+                }
+                c.faces = newFaces;
+            }
+        }
+
+        function cloneVCube(vCube) {
+            return vCube.map(c => ({ x: c.x, y: c.y, z: c.z, faces: { ...c.faces } }));
+        }
+
+        function createSolvedVCube() {
+            const arr = [];
+            for (let x = -1; x <= 1; x++) {
+                for (let y = -1; y <= 1; y++) {
+                    for (let z = -1; z <= 1; z++) {
+                        const faces = {};
+                        if (x ===  1) faces['+x'] = 'R';
+                        if (x === -1) faces['-x'] = 'L';
+                        if (y ===  1) faces['+y'] = 'U';
+                        if (y === -1) faces['-y'] = 'D';
+                        if (z ===  1) faces['+z'] = 'F';
+                        if (z === -1) faces['-z'] = 'B';
+                        arr.push({ x, y, z, faces });
+                    }
+                }
+            }
+            return arr;
+        }
+
+        function normalizeVCubeByCenters(vCube) {
+            const centerSlots = [
+                { x: 0, y:  1, z:  0, k: '+y', std: 'U' },
+                { x: 0, y: -1, z:  0, k: '-y', std: 'D' },
+                { x: 0, y:  0, z:  1, k: '+z', std: 'F' },
+                { x: 0, y:  0, z: -1, k: '-z', std: 'B' },
+                { x:  1, y: 0, z:  0, k: '+x', std: 'R' },
+                { x: -1, y: 0, z:  0, k: '-x', std: 'L' }
+            ];
+            const colorMap = {};
+            for (const sl of centerSlots) {
+                const c = vCube.find(v => v.x === sl.x && v.y === sl.y && v.z === sl.z);
+                if (!c || !c.faces[sl.k]) return null;
+                colorMap[c.faces[sl.k]] = sl.std;
+            }
+            if (Object.keys(colorMap).length !== 6) return null;
+
+            return vCube.map(c => {
+                const newFaces = {};
+                for (const [k, v] of Object.entries(c.faces)) {
+                    newFaces[k] = colorMap[v] || v;
+                }
+                return { x: c.x, y: c.y, z: c.z, faces: newFaces };
+            });
+        }
+
+        // อัลกอริทึมแก้แบบ 7 ขั้นตอนสำหรับเด็ก (Layer-By-Layer) พร้อมชื่อขั้นตอนภาษาไทย
+        function runLBLSolver(rawVCube) {
+            const vCube = normalizeVCubeByCenters(rawVCube);
+            if (!vCube) return { solved: false, steps: [] };
+
+            const SIDES = ['F', 'R', 'B', 'L'];
+            const SIDE_KEY = { F: '+z', R: '+x', B: '-z', L: '-x', U: '+y', D: '-y' };
+            const SIDE_POS = { F: { x: 0, z: 1 }, R: { x: 1, z: 0 }, B: { x: 0, z: -1 }, L: { x: -1, z: 0 } };
+            const steps = [];
+
+            const mapMove = (token, s) => {
+                const isPrime = token.endsWith("'");
+                const base = token[0];
+                const idx = SIDES.indexOf(base);
+                const mapped = idx !== -1 ? SIDES[(idx + s) % 4] : base;
+                return mapped + (isPrime ? "'" : "");
+            };
+
+            const exec = (seqStr, s, stageLabel) => {
+                const tokens = seqStr.trim().split(/\s+/).filter(Boolean);
+                for (const tok of tokens) {
+                    if (tok.endsWith('2')) {
+                        const m = mapMove(tok[0], s);
+                        applyVirtualMove(vCube, m); steps.push({ move: m, stage: stageLabel });
+                        applyVirtualMove(vCube, m); steps.push({ move: m, stage: stageLabel });
+                    } else {
+                        const m = mapMove(tok, s);
+                        applyVirtualMove(vCube, m); steps.push({ move: m, stage: stageLabel });
+                    }
+                }
+            };
+
+            const rotateDTo = (curIdx, targetIdx, stageLabel) => {
+                const diff = (targetIdx - curIdx + 4) % 4;
+                if (diff === 1) exec('D', 0, stageLabel);
+                else if (diff === 2) exec('D2', 0, stageLabel);
+                else if (diff === 3) exec("D'", 0, stageLabel);
+            };
+
+            const findEdge = (c1, c2) => vCube.find(c => {
+                const vals = Object.values(c.faces);
+                return vals.length === 2 && vals.includes(c1) && vals.includes(c2);
+            });
+            const findCorner = (c1, c2, c3) => vCube.find(c => {
+                const vals = Object.values(c.faces);
+                return vals.length === 3 && vals.includes(c1) && vals.includes(c2) && vals.includes(c3);
+            });
+            const getEdgeSideIndex = c => {
+                if (c.z === 1 && c.x === 0) return 0;
+                if (c.x === 1 && c.z === 0) return 1;
+                if (c.z === -1 && c.x === 0) return 2;
+                if (c.x === -1 && c.z === 0) return 3;
+                return -1;
+            };
+            const getCornerSideIndex = c => {
+                if (c.x === 1 && c.z === 1) return 0;
+                if (c.x === 1 && c.z === -1) return 1;
+                if (c.x === -1 && c.z === -1) return 2;
+                if (c.x === -1 && c.z === 1) return 3;
+                return -1;
+            };
+
+            // ขั้น 1/7: กากบาทสีขาว
+            const st1 = 'ขั้นที่ 1/7: สร้างกากบาทสีขาว';
+            for (let s = 0; s < 4; s++) {
+                const targetCol = SIDES[s];
+                const edge = findEdge('U', targetCol);
+                if (!edge) return { solved: false, steps: [] };
+                const tPos = SIDE_POS[targetCol];
+                if (edge.y === 1 && edge.x === tPos.x && edge.z === tPos.z && edge.faces['+y'] === 'U') continue;
+
+                if (edge.y === 0) {
+                    const curC = getCornerSideIndex(edge);
+                    exec("R' D R", curC, st1);
+                } else if (edge.y === 1) {
+                    exec('F2', getEdgeSideIndex(edge), st1);
+                }
+
+                const curS = getEdgeSideIndex(edge);
+                if (edge.faces['-y'] === 'U') {
+                    rotateDTo(curS, s, st1);
+                    exec('F2', s, st1);
+                } else {
+                    rotateDTo(curS, (s + 1) % 4, st1);
+                    exec("R F' R'", s, st1);
+                }
+            }
+
+            // ขั้น 2/7: เก็บมุมชั้นแรก
+            const st2 = 'ขั้นที่ 2/7: เก็บมุมชั้นแรก (ขาวเต็มหน้า)';
+            for (let s = 0; s < 4; s++) {
+                const fCol = SIDES[s], rCol = SIDES[(s + 1) % 4];
+                const corner = findCorner('U', fCol, rCol);
+                if (!corner) return { solved: false, steps: [] };
+                if (corner.y === 1 && getCornerSideIndex(corner) === s && corner.faces['+y'] === 'U') continue;
+
+                if (corner.y === 1) {
+                    exec("R' D' R", getCornerSideIndex(corner), st2);
+                }
+                rotateDTo(getCornerSideIndex(corner), s, st2);
+
+                if (corner.faces[SIDE_KEY[rCol]] === 'U') {
+                    exec("R' D' R", s, st2);
+                } else if (corner.faces[SIDE_KEY[fCol]] === 'U') {
+                    exec("F D F'", s, st2);
+                } else {
+                    exec("R' D2 R D R' D' R", s, st2);
+                }
+            }
+
+            // ขั้น 3/7: เก็บขอบแถวกลาง
+            const st3 = 'ขั้นที่ 3/7: เก็บขอบแถวกลาง';
+            for (let s = 0; s < 4; s++) {
+                const fCol = SIDES[s], rCol = SIDES[(s + 1) % 4];
+                const edge = findEdge(fCol, rCol);
+                if (!edge) return { solved: false, steps: [] };
+                if (edge.y === 0 && getCornerSideIndex(edge) === s && edge.faces[SIDE_KEY[fCol]] === fCol) continue;
+
+                if (edge.y === 0) {
+                    exec("D' R' D R D F D' F'", getCornerSideIndex(edge), st3);
+                }
+                const sideColor = edge.faces['-y'] === fCol ? rCol : fCol;
+                const matchS = SIDES.indexOf(sideColor);
+                rotateDTo(getEdgeSideIndex(edge), matchS, st3);
+
+                if (matchS === s) {
+                    exec("D' R' D R D F D' F'", s, st3);
+                } else {
+                    exec("D L D' L' D' F' D F", (s + 1) % 4, st3);
+                }
+            }
+
+            // ขั้น 4/7: กากบาทสีเหลืองด้านล่าง
+            const st4 = 'ขั้นที่ 4/7: สร้างกากบาทสีเหลือง';
+            const getBottomYellowEdges = () => [0, 1, 2, 3].map(s => {
+                const p = SIDE_POS[SIDES[s]];
+                return vCube.find(c => c.y === -1 && c.x === p.x && c.z === p.z).faces['-y'] === 'D';
+            });
+            let g4 = 0;
+            while (g4++ < 8) {
+                const ye = getBottomYellowEdges();
+                const cnt = ye.filter(Boolean).length;
+                if (cnt === 4) break;
+                if (cnt === 0 || (ye[1] && ye[3])) {
+                    exec("F' R' D' R D F", 0, st4);
+                } else if (ye[0] && ye[2]) {
+                    exec('D', 0, st4);
+                } else {
+                    let k = 0;
+                    while (!(getBottomYellowEdges()[2] && getBottomYellowEdges()[3]) && k++ < 4) exec('D', 0, st4);
+                    exec("F' R' D' R D F", 0, st4);
+                }
+            }
+
+            // ขั้น 5/7: หน้าสีเหลืองเต็ม
+            const st5 = 'ขั้นที่ 5/7: ทำหน้าสีเหลืองให้เต็ม';
+            const getBottomCorners = () => [
+                { x: 1, z: 1 }, { x: 1, z: -1 }, { x: -1, z: -1 }, { x: -1, z: 1 }
+            ].map(pt => vCube.find(c => c.y === -1 && c.x === pt.x && c.z === pt.z));
+            const sune = "R' D' R D' R' D2 R";
+            let g5 = 0;
+            while (g5++ < 10) {
+                const bc = getBottomCorners();
+                const flags = bc.map(c => c.faces['-y'] === 'D');
+                const cnt = flags.filter(Boolean).length;
+                if (cnt === 4) break;
+                if (cnt === 1) {
+                    rotateDTo(flags.indexOf(true), 3, st5);
+                    exec(sune, 0, st5);
+                } else if (cnt === 0) {
+                    let k = 0;
+                    while (getBottomCorners()[3].faces['-x'] !== 'D' && k++ < 4) exec('D', 0, st5);
+                    exec(sune, 0, st5);
+                } else if (cnt === 2) {
+                    let k = 0;
+                    while (getBottomCorners()[3].faces['+z'] !== 'D' && k++ < 4) exec('D', 0, st5);
+                    exec(sune, 0, st5);
+                } else {
+                    exec(sune, 0, st5);
+                }
+            }
+
+            // ขั้น 6/7: จัดมุมชั้นสุดท้าย
+            const st6 = 'ขั้นที่ 6/7: จัดมุมชั้นสุดท้ายให้ตรงสี';
+            const getHeadlightSide = () => {
+                const bc = getBottomCorners();
+                if (bc[0].faces['+z'] === bc[3].faces['+z']) return 0;
+                if (bc[0].faces['+x'] === bc[1].faces['+x']) return 1;
+                if (bc[1].faces['-z'] === bc[2].faces['-z']) return 2;
+                if (bc[2].faces['-x'] === bc[3].faces['-x']) return 3;
+                return -1;
+            };
+            const allHeadlights = () => {
+                const bc = getBottomCorners();
+                return bc[0].faces['+z'] === bc[3].faces['+z'] &&
+                       bc[0].faces['+x'] === bc[1].faces['+x'] &&
+                       bc[1].faces['-z'] === bc[2].faces['-z'] &&
+                       bc[2].faces['-x'] === bc[3].faces['-x'];
+            };
+            let g6 = 0;
+            while (!allHeadlights() && g6++ < 4) {
+                const hl = getHeadlightSide();
+                if (hl !== -1) rotateDTo(hl, 2, st6);
+                exec("R F' R B2 R' F R B2 R2", 0, st6);
+            }
+            let gAlign = 0;
+            while (getBottomCorners()[0].faces['+z'] !== 'F' && gAlign++ < 4) exec('D', 0, st6);
+
+            // ขั้น 7/7: จัดขอบจบเกม
+            const st7 = 'ขั้นที่ 7/7: จัดขอบจบเกม!';
+            const getSolvedBottomEdges = () => [0, 1, 2, 3].map(s => {
+                const p = SIDE_POS[SIDES[s]];
+                return vCube.find(c => c.y === -1 && c.x === p.x && c.z === p.z).faces[SIDE_KEY[SIDES[s]]] === SIDES[s];
+            });
+            const uaAlg = "R2 D' R' D' R D R D R D' R";
+            const ubAlg = "R' D R' D' R' D' R' D R D R2";
+            let g7 = 0;
+            while (g7++ < 6) {
+                const se = getSolvedBottomEdges();
+                const cnt = se.filter(Boolean).length;
+                if (cnt === 4) break;
+                if (cnt === 0) {
+                    exec(uaAlg, 0, st7);
+                } else {
+                    const solvedIdx = se.indexOf(true);
+                    const localS = (solvedIdx + 2) % 4;
+                    const testUa = cloneVCube(vCube);
+                    for (const tok of uaAlg.split(' ')) {
+                        if (tok.endsWith('2')) {
+                            const m = mapMove(tok[0], localS);
+                            applyVirtualMove(testUa, m); applyVirtualMove(testUa, m);
+                        } else {
+                            applyVirtualMove(testUa, mapMove(tok, localS));
+                        }
+                    }
+                    if (isVirtualCubeSolved(testUa)) exec(uaAlg, localS, st7);
+                    else exec(ubAlg, localS, st7);
+                }
+            }
+
+            // ยุบท่าที่ติดกันแล้วหักล้างกันภายในขั้นตอนเดียวกัน
+            const cleaned = [];
+            for (const st of steps) {
+                if (cleaned.length > 0 && cleaned[cleaned.length - 1].move === MOVE_DEFS[st.move].inverse) {
+                    cleaned.pop();
+                } else {
+                    cleaned.push(st);
+                }
+            }
+
+            return { solved: isVirtualCubeSolved(vCube), steps: cleaned };
+        }
+
+        function solvePaintedCube() {
+            if (isAnimating) return;
+            const vCube = readVirtualCubeFrom3D();
+            const errMsg = validateVirtualCube(vCube);
+            if (errMsg) {
+                setTutorMessage('เอ๊ะ! สีที่ระบายยังไม่ตรงกับรูบิคจริง 🤔', errMsg, '🧐', 'ตรวจสีอีกครั้ง');
+                return;
+            }
+            if (isVirtualCubeSolved(vCube)) {
+                isPaintMode = false;
+                switchTab('practice');
+                celebrateWin('รูบิคของหนูแก้เสร็จสมบูรณ์อยู่แล้วจ้า! 🎉');
+                return;
+            }
+
+            const result = runLBLSolver(vCube);
+            if (!result.solved || result.steps.length === 0) {
+                setTutorMessage(
+                    'รูบิคนี้มีชิ้นสีสลับผิดตำแหน่งทางคณิตศาสตร์ 😅',
+                    'ลองตรวจดูสีที่ระบายทั้ง 6 ด้านอีกรอบ หรือเช็กว่าลูกบาศก์ของจริงเคยถูกแกะบิดมุมหรือไม่นะจ๊ะ',
+                    '🤔', 'ตรวจสีใหม่'
+                );
+                return;
+            }
+
+            isPaintMode = false;
+            solutionStack = result.steps.map(s => s.move).reverse();
+            solutionStages = result.steps.map(s => s.stage).reverse();
+            userHistory = [];
+            moveCount = 0;
+            hasScrambled = true;
+            updateCountersUI();
+
+            switchTab('practice');
+            playSuccessSound();
+            showHint(false);
+        }
+
+        /* =====================================================================
+           10. ระบบเซียนวิเคราะห์ลดขั้นตอน (Pro Optimizer: BFS + 48 มุมมอง + Axis Merge)
+           ===================================================================== */
+        function applyWholeCubeRotation(vCube, axis, sign) {
+            const rotFaceKey = (ax, s, key) => {
+                if (ax === 'x') {
+                    const pos = { '+y': '+z', '+z': '-y', '-y': '-z', '-z': '+y', '+x': '+x', '-x': '-x' };
+                    const neg = { '+y': '-z', '-z': '-y', '-y': '+z', '+z': '+y', '+x': '+x', '-x': '-x' };
+                    return s > 0 ? pos[key] : neg[key];
+                }
+                if (ax === 'y') {
+                    const pos = { '+z': '+x', '+x': '-z', '-z': '-x', '-x': '+z', '+y': '+y', '-y': '-y' };
+                    const neg = { '+z': '-x', '-x': '-z', '-z': '+x', '+x': '+z', '+y': '+y', '-y': '-y' };
+                    return s > 0 ? pos[key] : neg[key];
+                }
+                const pos = { '+x': '+y', '+y': '-x', '-x': '-y', '-y': '+x', '+z': '+z', '-z': '-z' };
+                const neg = { '+x': '-y', '-y': '-x', '-x': '+y', '+y': '+x', '+z': '+z', '-z': '-z' };
+                return s > 0 ? pos[key] : neg[key];
+            };
+
+            for (const c of vCube) {
+                let nx = c.x, ny = c.y, nz = c.z;
+                if (axis === 'x') {
+                    ny = sign > 0 ? -c.z : c.z;
+                    nz = sign > 0 ?  c.y : -c.y;
+                } else if (axis === 'y') {
+                    nx = sign > 0 ?  c.z : -c.z;
+                    nz = sign > 0 ? -c.x :  c.x;
+                } else {
+                    nx = sign > 0 ? -c.y :  c.y;
+                    ny = sign > 0 ?  c.x : -c.x;
+                }
+                c.x = nx; c.y = ny; c.z = nz;
+                const newFaces = {};
+                for (const [k, v] of Object.entries(c.faces)) {
+                    newFaces[rotFaceKey(axis, sign, k)] = v;
+                }
+                c.faces = newFaces;
+            }
+        }
+
+        function optimizeMoves(moveList) {
+            let cur = moveList.slice();
+            const AXIS_PAIRS = { x: ['R', 'L'], y: ['U', 'D'], z: ['F', 'B'] };
+            let changed = true;
+
+            while (changed) {
+                changed = false;
+                const next = [];
+                let i = 0;
+                while (i < cur.length) {
+                    const def = MOVE_DEFS[cur[i]];
+                    if (!def || def.layer === 0) {
+                        next.push(cur[i]);
+                        i++;
+                        continue;
+                    }
+                    const axis = def.axis;
+                    const [faceA, faceB] = AXIS_PAIRS[axis];
+                    let turnsA = 0, turnsB = 0;
+                    const startIdx = i;
+
+                    while (i < cur.length && MOVE_DEFS[cur[i]] && MOVE_DEFS[cur[i]].axis === axis && MOVE_DEFS[cur[i]].layer !== 0) {
+                        const tok = cur[i];
+                        const delta = tok.endsWith("'") ? 3 : 1;
+                        if (tok[0] === faceA) turnsA = (turnsA + delta) % 4;
+                        else turnsB = (turnsB + delta) % 4;
+                        i++;
+                    }
+
+                    const emitted = [];
+                    const emitFace = (face, t) => {
+                        if (t === 1) emitted.push(face);
+                        else if (t === 2) { emitted.push(face); emitted.push(face); }
+                        else if (t === 3) emitted.push(face + "'");
+                    };
+                    emitFace(faceA, turnsA);
+                    emitFace(faceB, turnsB);
+
+                    if (emitted.length < (i - startIdx)) changed = true;
+                    for (const m of emitted) next.push(m);
+                }
+                cur = next;
+            }
+            return cur;
+        }
+
+        function invertMoveSequence(moves) {
+            const out = [];
+            for (let i = moves.length - 1; i >= 0; i--) {
+                out.push(MOVE_DEFS[moves[i]].inverse);
+            }
+            return out;
+        }
+
+        function verifyMovesSolve(vCube, moves) {
+            const test = cloneVCube(vCube);
+            for (const m of moves) applyVirtualMove(test, m);
+            return isVirtualCubeSolved(test);
+        }
+
+        function hashVCube(vCube) {
+            const slots = new Array(27);
+            for (let i = 0; i < vCube.length; i++) {
+                const c = vCube[i];
+                slots[(c.x + 1) * 9 + (c.y + 1) * 3 + (c.z + 1)] = c.faces;
+            }
+            const keys = ['+x', '-x', '+y', '-y', '+z', '-z'];
+            let out = '';
+            for (let s = 0; s < 27; s++) {
+                const f = slots[s];
+                if (!f) continue;
+                for (let k = 0; k < 6; k++) {
+                    const v = f[keys[k]];
+                    if (v) out += v;
+                }
+            }
+            return out;
+        }
+
+        // Meet-in-the-Middle BFS หาคำตอบสั้นที่สุดทางคณิตศาสตร์ (ไม่เกิน 6 ขั้น)
+        let cachedGoalBFSMap = null;
+        function getGoalBFSMap() {
+            if (cachedGoalBFSMap) return cachedGoalBFSMap;
+            const map = new Map();
+            const solved = createSolvedVCube();
+            map.set(hashVCube(solved), []);
+
+            let frontier = [{ cube: solved, solveSeq: [], lastFace: '' }];
+            for (let depth = 0; depth < 3; depth++) {
+                const nextFrontier = [];
+                for (const node of frontier) {
+                    for (const m of OUTER_MOVES) {
+                        if (node.lastFace && m[0] === node.lastFace) continue;
+                        const nextCube = cloneVCube(node.cube);
+                        applyVirtualMove(nextCube, m);
+                        const h = hashVCube(nextCube);
+                        if (!map.has(h)) {
+                            const seq = [MOVE_DEFS[m].inverse, ...node.solveSeq];
+                            map.set(h, seq);
+                            nextFrontier.push({ cube: nextCube, solveSeq: seq, lastFace: m[0] });
+                        }
+                    }
+                }
+                frontier = nextFrontier;
+            }
+            cachedGoalBFSMap = map;
+            return map;
+        }
+
+        function tryOptimalShortBFS(canonicalVCube) {
+            const goalMap = getGoalBFSMap();
+            const startHash = hashVCube(canonicalVCube);
+            if (goalMap.has(startHash)) return goalMap.get(startHash).slice();
+
+            const visited = new Set([startHash]);
+            let frontier = [{ cube: canonicalVCube, path: [], lastFace: '' }];
+            for (let depth = 0; depth < 3; depth++) {
+                const nextFrontier = [];
+                for (const node of frontier) {
+                    for (const m of OUTER_MOVES) {
+                        if (node.lastFace && m[0] === node.lastFace) continue;
+                        const nextCube = cloneVCube(node.cube);
+                        applyVirtualMove(nextCube, m);
+                        const h = hashVCube(nextCube);
+                        if (goalMap.has(h)) {
+                            return optimizeMoves([...node.path, m, ...goalMap.get(h)]);
+                        }
+                        if (!visited.has(h)) {
+                            visited.add(h);
+                            nextFrontier.push({ cube: nextCube, path: [...node.path, m], lastFace: m[0] });
+                        }
+                    }
+                }
+                frontier = nextFrontier;
+            }
+            return null;
+        }
+
+        function runProCandidateSolver(canonicalVCube) {
+            const vCube = cloneVCube(canonicalVCube);
+            const SIDES = ['F', 'R', 'B', 'L'];
+            const SIDE_KEY = { F: '+z', R: '+x', B: '-z', L: '-x', U: '+y', D: '-y' };
+            const SIDE_POS = { F: { x: 0, z: 1 }, R: { x: 1, z: 0 }, B: { x: 0, z: -1 }, L: { x: -1, z: 0 } };
+            const moves = [];
+
+            const mapMove = (token, s) => {
+                const isPrime = token.endsWith("'");
+                const base = token[0];
+                const idx = SIDES.indexOf(base);
+                const mapped = idx !== -1 ? SIDES[(idx + s) % 4] : base;
+                return mapped + (isPrime ? "'" : "");
+            };
+
+            const exec = (seqStr, s) => {
+                const tokens = seqStr.trim().split(/\s+/).filter(Boolean);
+                for (const tok of tokens) {
+                    if (tok.endsWith('2')) {
+                        const m = mapMove(tok[0], s);
+                        applyVirtualMove(vCube, m); moves.push(m);
+                        applyVirtualMove(vCube, m); moves.push(m);
+                    } else {
+                        const m = mapMove(tok, s);
+                        applyVirtualMove(vCube, m); moves.push(m);
+                    }
+                }
+            };
+
+            const rotateDTo = (curIdx, targetIdx) => {
+                const diff = (targetIdx - curIdx + 4) % 4;
+                if (diff === 1) exec('D', 0);
+                else if (diff === 2) exec('D2', 0);
+                else if (diff === 3) exec("D'", 0);
+            };
+
+            const findEdge = (c1, c2) => vCube.find(c => {
+                const vals = Object.values(c.faces);
+                return vals.length === 2 && vals.includes(c1) && vals.includes(c2);
+            });
+            const findCorner = (c1, c2, c3) => vCube.find(c => {
+                const vals = Object.values(c.faces);
+                return vals.length === 3 && vals.includes(c1) && vals.includes(c2) && vals.includes(c3);
+            });
+            const getEdgeSideIndex = c => {
+                if (c.z === 1 && c.x === 0) return 0;
+                if (c.x === 1 && c.z === 0) return 1;
+                if (c.z === -1 && c.x === 0) return 2;
+                if (c.x === -1 && c.z === 0) return 3;
+                return -1;
+            };
+            const getCornerSideIndex = c => {
+                if (c.x === 1 && c.z === 1) return 0;
+                if (c.x === 1 && c.z === -1) return 1;
+                if (c.x === -1 && c.z === -1) return 2;
+                if (c.x === -1 && c.z === 1) return 3;
+                return -1;
+            };
+
+            // 1) กากบาทชั้นบนแบบประหยัดท่า
+            const solvedCross = new Set();
+            for (let s = 0; s < 4; s++) {
+                const targetCol = SIDES[s];
+                const edge = findEdge('U', targetCol);
+                if (!edge) return { solved: false, moves: [] };
+                const tPos = SIDE_POS[targetCol];
+                if (edge.y === 1 && edge.x === tPos.x && edge.z === tPos.z && edge.faces['+y'] === 'U') {
+                    solvedCross.add(s); continue;
+                }
+                if (edge.y === 0) {
+                    const curC = getCornerSideIndex(edge);
+                    if (curC === s && edge.faces[SIDE_KEY[SIDES[(s + 1) % 4]]] === 'U') {
+                        exec("F'", s); solvedCross.add(s); continue;
+                    }
+                    if (curC === (s + 3) % 4 && edge.faces[SIDE_KEY[SIDES[(s + 3) % 4]]] === 'U') {
+                        exec("F", s); solvedCross.add(s); continue;
+                    }
+                    if (!solvedCross.has((curC + 1) % 4)) exec("R'", curC);
+                    else exec("R' D R", curC);
+                } else if (edge.y === 1) {
+                    exec('F2', getEdgeSideIndex(edge));
+                }
+
+                const curS = getEdgeSideIndex(edge);
+                if (edge.faces['-y'] === 'U') {
+                    rotateDTo(curS, s);
+                    exec('F2', s);
+                } else {
+                    rotateDTo(curS, (s + 1) % 4);
+                    if (!solvedCross.has((s + 1) % 4)) exec("R F'", s);
+                    else exec("R F' R'", s);
+                }
+                solvedCross.add(s);
+            }
+
+            // 2) เก็บมุมชั้นแรกแบบ Greedy
+            for (let pass = 0; pass < 4; pass++) {
+                const pending = [0, 1, 2, 3].filter(s => {
+                    const fCol = SIDES[s], rCol = SIDES[(s + 1) % 4];
+                    const c = findCorner('U', fCol, rCol);
+                    return c && !(c.y === 1 && getCornerSideIndex(c) === s && c.faces['+y'] === 'U');
+                });
+                if (pending.length === 0) break;
+                let s = pending.find(idx => findCorner('U', SIDES[idx], SIDES[(idx + 1) % 4]).y === -1);
+                if (s === undefined) s = pending[0];
+
+                const fCol = SIDES[s], rCol = SIDES[(s + 1) % 4];
+                const corner = findCorner('U', fCol, rCol);
+                if (corner.y === 1) exec("R' D' R", getCornerSideIndex(corner));
+                rotateDTo(getCornerSideIndex(corner), s);
+
+                if (corner.faces[SIDE_KEY[rCol]] === 'U') exec("R' D' R", s);
+                else if (corner.faces[SIDE_KEY[fCol]] === 'U') exec("F D F'", s);
+                else exec("R' D2 R D R' D' R", s);
+            }
+
+            // 3) เก็บขอบแถวกลางแบบ Greedy
+            for (let pass = 0; pass < 4; pass++) {
+                const pending = [0, 1, 2, 3].filter(s => {
+                    const fCol = SIDES[s], rCol = SIDES[(s + 1) % 4];
+                    const e = findEdge(fCol, rCol);
+                    return e && !(e.y === 0 && getCornerSideIndex(e) === s && e.faces[SIDE_KEY[fCol]] === fCol);
+                });
+                if (pending.length === 0) break;
+                let s = pending.find(idx => findEdge(SIDES[idx], SIDES[(idx + 1) % 4]).y === -1);
+                if (s === undefined) s = pending[0];
+
+                const fCol = SIDES[s], rCol = SIDES[(s + 1) % 4];
+                const edge = findEdge(fCol, rCol);
+                if (edge.y === 0) exec("D' R' D R D F D' F'", getCornerSideIndex(edge));
+
+                const sideColor = edge.faces['-y'] === fCol ? rCol : fCol;
+                const matchS = SIDES.indexOf(sideColor);
+                rotateDTo(getEdgeSideIndex(edge), matchS);
+
+                if (matchS === s) exec("D' R' D R D F D' F'", s);
+                else exec("D L D' L' D' F' D F", (s + 1) % 4);
+            }
+
+            // 4) กากบาทสีเหลือง
+            const getBottomYellowEdges = () => [0, 1, 2, 3].map(s => {
+                const p = SIDE_POS[SIDES[s]];
+                return vCube.find(c => c.y === -1 && c.x === p.x && c.z === p.z).faces['-y'] === 'D';
+            });
+            let g4 = 0;
+            while (g4++ < 8) {
+                const ye = getBottomYellowEdges();
+                const cnt = ye.filter(Boolean).length;
+                if (cnt === 4) break;
+                if (cnt === 0 || (ye[1] && ye[3])) exec("F' R' D' R D F", 0);
+                else if (ye[0] && ye[2]) exec('D', 0);
+                else {
+                    let k = 0;
+                    while (!(getBottomYellowEdges()[2] && getBottomYellowEdges()[3]) && k++ < 4) exec('D', 0);
+                    exec("F' R' D' R D F", 0);
+                }
+            }
+
+            // 5) หน้าเหลืองเต็มด้วย Sune + Anti-Sune
+            const getBottomCorners = () => [
+                { x: 1, z: 1 }, { x: 1, z: -1 }, { x: -1, z: -1 }, { x: -1, z: 1 }
+            ].map(pt => vCube.find(c => c.y === -1 && c.x === pt.x && c.z === pt.z));
+            const suneAlg = "R' D' R D' R' D2 R";
+            const antiSuneAlg = "R' D2 R D R' D R";
+            let g5 = 0;
+            while (g5++ < 10) {
+                const bc = getBottomCorners();
+                const flags = bc.map(c => c.faces['-y'] === 'D');
+                const cnt = flags.filter(Boolean).length;
+                if (cnt === 4) break;
+
+                if (cnt === 1) {
+                    const yIdx = flags.indexOf(true);
+                    let solvedOneShot = false;
+                    for (const alg of [suneAlg, antiSuneAlg]) {
+                        for (let targetSlot = 0; targetSlot < 4; targetSlot++) {
+                            const test = cloneVCube(vCube);
+                            const diff = (targetSlot - yIdx + 4) % 4;
+                            if (diff === 1) applyVirtualMove(test, 'D');
+                            else if (diff === 2) { applyVirtualMove(test, 'D'); applyVirtualMove(test, 'D'); }
+                            else if (diff === 3) applyVirtualMove(test, "D'");
+                            for (const tok of alg.split(' ')) {
+                                if (tok.endsWith('2')) { applyVirtualMove(test, tok[0]); applyVirtualMove(test, tok[0]); }
+                                else applyVirtualMove(test, tok);
+                            }
+                            const allY = [{ x: 1, z: 1 }, { x: 1, z: -1 }, { x: -1, z: -1 }, { x: -1, z: 1 }]
+                                .every(pt => test.find(c => c.y === -1 && c.x === pt.x && c.z === pt.z).faces['-y'] === 'D');
+                            if (allY) {
+                                rotateDTo(yIdx, targetSlot);
+                                exec(alg, 0);
+                                solvedOneShot = true;
+                                break;
+                            }
+                        }
+                        if (solvedOneShot) break;
+                    }
+                    if (solvedOneShot) break;
+                    rotateDTo(yIdx, 3);
+                    exec(suneAlg, 0);
+                } else if (cnt === 0) {
+                    let k = 0;
+                    while (getBottomCorners()[3].faces['-x'] !== 'D' && k++ < 4) exec('D', 0);
+                    exec(suneAlg, 0);
+                } else if (cnt === 2) {
+                    let k = 0;
+                    while (getBottomCorners()[3].faces['+z'] !== 'D' && k++ < 4) exec('D', 0);
+                    exec(suneAlg, 0);
+                } else {
+                    exec(suneAlg, 0);
+                }
+            }
+
+            // 6) จัดมุมชั้นสุดท้าย
+            const getHeadlightSide = () => {
+                const bc = getBottomCorners();
+                if (bc[0].faces['+z'] === bc[3].faces['+z']) return 0;
+                if (bc[0].faces['+x'] === bc[1].faces['+x']) return 1;
+                if (bc[1].faces['-z'] === bc[2].faces['-z']) return 2;
+                if (bc[2].faces['-x'] === bc[3].faces['-x']) return 3;
+                return -1;
+            };
+            const allHeadlights = () => {
+                const bc = getBottomCorners();
+                return bc[0].faces['+z'] === bc[3].faces['+z'] &&
+                       bc[0].faces['+x'] === bc[1].faces['+x'] &&
+                       bc[1].faces['-z'] === bc[2].faces['-z'] &&
+                       bc[2].faces['-x'] === bc[3].faces['-x'];
+            };
+            let g6 = 0;
+            while (!allHeadlights() && g6++ < 4) {
+                const hl = getHeadlightSide();
+                if (hl !== -1) rotateDTo(hl, 2);
+                exec("R F' R B2 R' F R B2 R2", 0);
+            }
+            let gAlign = 0;
+            while (getBottomCorners()[0].faces['+z'] !== 'F' && gAlign++ < 4) exec('D', 0);
+
+            // 7) จัดขอบชั้นสุดท้ายด้วย Ua & Ub
+            const getSolvedBottomEdges = () => [0, 1, 2, 3].map(s => {
+                const p = SIDE_POS[SIDES[s]];
+                return vCube.find(c => c.y === -1 && c.x === p.x && c.z === p.z).faces[SIDE_KEY[SIDES[s]]] === SIDES[s];
+            });
+            const uaAlg = "R2 D' R' D' R D R D R D' R";
+            const ubAlg = "R' D R' D' R' D' R' D R D R2";
+            let g7 = 0;
+            while (g7++ < 6) {
+                const se = getSolvedBottomEdges();
+                const cnt = se.filter(Boolean).length;
+                if (cnt === 4) break;
+                if (cnt === 0) {
+                    exec(uaAlg, 0);
+                } else {
+                    const solvedIdx = se.indexOf(true);
+                    const localS = (solvedIdx + 2) % 4;
+                    const testUa = cloneVCube(vCube);
+                    for (const tok of uaAlg.split(' ')) {
+                        if (tok.endsWith('2')) {
+                            const m = mapMove(tok[0], localS);
+                            applyVirtualMove(testUa, m); applyVirtualMove(testUa, m);
+                        } else {
+                            applyVirtualMove(testUa, mapMove(tok, localS));
+                        }
+                    }
+                    if (isVirtualCubeSolved(testUa)) exec(uaAlg, localS);
+                    else exec(ubAlg, localS);
+                }
+            }
+
+            return { solved: isVirtualCubeSolved(vCube), moves: optimizeMoves(moves) };
+        }
+
+        function runProOptimizer(origVCube) {
+            const normOrig = normalizeVCubeByCenters(origVCube);
+            if (!normOrig) return null;
+            if (isVirtualCubeSolved(normOrig)) return { bestMoves: [], baselineCount: 0, testedCount: 1, method: 'solved' };
+
+            const baselineRes = runLBLSolver(normOrig);
+            const baselineCount = baselineRes.solved ? baselineRes.steps.length : 0;
+            let bestMoves = baselineRes.solved ? optimizeMoves(baselineRes.steps.map(s => s.move)) : null;
+
+            // 1) ค้นหาคำตอบสั้นสุดทางคณิตศาสตร์ (ไม่เกิน 6 ขั้น)
+            const bfsMoves = tryOptimalShortBFS(normOrig);
+            if (bfsMoves && verifyMovesSolve(origVCube, bfsMoves)) {
+                return {
+                    bestMoves: bfsMoves,
+                    baselineCount: Math.max(baselineCount, bfsMoves.length),
+                    testedCount: 1,
+                    method: 'optimal-bfs'
+                };
+            }
+
+            const baseRotations = [
+                [],
+                [['x', 1], ['x', 1]],
+                [['x', -1]],
+                [['x', 1]],
+                [['z', -1]],
+                [['z', 1]]
+            ];
+
+            let testedCount = 0;
+            const evaluateAll24 = (targetCube, isInverseCube) => {
+                for (const baseOps of baseRotations) {
+                    for (let ySpin = 0; ySpin < 4; ySpin++) {
+                        testedCount++;
+                        const rotCube = cloneVCube(targetCube);
+                        const refCube = createSolvedVCube();
+
+                        for (const [ax, sg] of baseOps) {
+                            applyWholeCubeRotation(rotCube, ax, sg);
+                            applyWholeCubeRotation(refCube, ax, sg);
+                        }
+                        for (let y = 0; y < ySpin; y++) {
+                            applyWholeCubeRotation(rotCube, 'y', 1);
+                            applyWholeCubeRotation(refCube, 'y', 1);
+                        }
+
+                        const localToOrigFace = {
+                            U: refCube.find(c => c.x === 0 && c.y ===  1 && c.z ===  0).faces['+y'],
+                            D: refCube.find(c => c.x === 0 && c.y === -1 && c.z ===  0).faces['-y'],
+                            F: refCube.find(c => c.x === 0 && c.y ===  0 && c.z ===  1).faces['+z'],
+                            B: refCube.find(c => c.x === 0 && c.y ===  0 && c.z === -1).faces['-z'],
+                            R: refCube.find(c => c.x ===  1 && c.y === 0 && c.z ===  0).faces['+x'],
+                            L: refCube.find(c => c.x === -1 && c.y === 0 && c.z ===  0).faces['-x']
+                        };
+
+                        const canonRot = normalizeVCubeByCenters(rotCube);
+                        if (!canonRot) continue;
+
+                        const res = runProCandidateSolver(canonRot);
+                        if (!res.solved) continue;
+
+                        let mapped = res.moves.map(m => localToOrigFace[m[0]] + (m.endsWith("'") ? "'" : ""));
+                        if (isInverseCube) mapped = invertMoveSequence(mapped);
+                        mapped = optimizeMoves(mapped);
+
+                        if ((!bestMoves || mapped.length < bestMoves.length) && verifyMovesSolve(origVCube, mapped)) {
+                            bestMoves = mapped;
+                        }
+                    }
+                }
+            };
+
+            evaluateAll24(normOrig, false);
+
+            if (bestMoves && bestMoves.length > 0) {
+                const invCube = createSolvedVCube();
+                for (const m of bestMoves) applyVirtualMove(invCube, m);
+                evaluateAll24(invCube, true);
+            }
+
+            if (!bestMoves || !verifyMovesSolve(origVCube, bestMoves)) return null;
+            return {
+                bestMoves,
+                baselineCount: Math.max(baselineCount, bestMoves.length),
+                testedCount,
+                method: 'pro-48'
+            };
+        }
+
+        function solvePaintedCubePro() {
+            if (isAnimating) return;
+            const vCube = readVirtualCubeFrom3D();
+            const errMsg = validateVirtualCube(vCube);
+            if (errMsg) {
+                setTutorMessage('เอ๊ะ! สีที่ระบายยังไม่ตรงกับรูบิคจริง 🤔', errMsg, '🧐', 'ตรวจสีอีกครั้ง');
+                return;
+            }
+            if (isVirtualCubeSolved(vCube)) {
+                isPaintMode = false;
+                switchTab('practice');
+                celebrateWin('รูบิคของหนูแก้เสร็จสมบูรณ์อยู่แล้วจ้า! 🎉');
+                return;
+            }
+
+            const pro = runProOptimizer(vCube);
+            if (!pro || pro.bestMoves.length === 0) {
+                setTutorMessage(
+                    'รูบิคนี้มีชิ้นสีสลับผิดตำแหน่งทางคณิตศาสตร์ 😅',
+                    'ลองตรวจสีที่ระบายทั้ง 6 ด้านอีกทีนะจ๊ะ',
+                    '🤔', 'ลองใหม่'
+                );
+                return;
+            }
+
+            isPaintMode = false;
+            solutionStack = pro.bestMoves.slice().reverse();
+            solutionStages = pro.bestMoves.map((_, idx) => `⚡ เซียนขั้นที่ ${idx + 1}/${pro.bestMoves.length}`).reverse();
+            userHistory = [];
+            moveCount = 0;
+            hasScrambled = true;
+            updateCountersUI();
+
+            switchTab('practice');
+            playSuccessSound();
+
+            const nextMove = solutionStack[solutionStack.length - 1];
+            highlightHint(nextMove);
+
+            const saved = Math.max(0, pro.baselineCount - pro.bestMoves.length);
+            const pct = pro.baselineCount > 0 ? Math.round((saved / pro.baselineCount) * 100) : 0;
+            const summaryMsg = pro.method === 'optimal-bfs'
+                ? `ค้นพบเส้นทางสั้นสุดทางคณิตศาสตร์เพียง <b>${pro.bestMoves.length} ขั้น</b>! เริ่มท่าแรก (<b>${nextMove}</b>): ${MOVE_DEFS[nextMove].desc}`
+                : `วิเคราะห์ ${pro.testedCount} รูปแบบแล้ว! ลดจาก <b>${pro.baselineCount} ขั้น</b> เหลือเพียง <b>${pro.bestMoves.length} ขั้น</b>${saved > 0 ? ` (ประหยัด ${saved} ขั้น / เร็วขึ้น ${pct}%!)` : ''} • ท่าแรก (<b>${nextMove}</b>): ${MOVE_DEFS[nextMove].desc}`;
+
+            setTutorMessage('🧠⚡ โหมดเซียนวิเคราะห์เสร็จแล้ว!', summaryMsg, '🧠', `สั้นสุด ${pro.bestMoves.length} ขั้น`);
+        }
+
+        function optimizeCurrentCubePro() {
+            if (isAnimating) return;
+            if (isAutoSolving) stopAutoSolve();
+            if (activeDrill && activeDrill.type === 'sequence') exitDrillMode(true);
+
+            if (isCubeSolved()) {
+                setTutorMessage('รูบิคสมบูรณ์อยู่แล้วจ้า! ✨', 'ลองกดปุ่มสุ่มสี หรือไประบายสีของจริงแล้วกดปุ่มเซียนได้เลย!', '😄', 'เสร็จแล้ว!');
+                return;
+            }
+
+            const vCube = readVirtualCubeFrom3D();
+            const prevSteps = solutionStack.length;
+            const pro = runProOptimizer(vCube);
+            if (!pro || pro.bestMoves.length === 0) {
+                setTutorMessage('ไม่สามารถวิเคราะห์รูบิคนี้ได้ 😅', 'ลองรีเซ็ตลูกบาศก์แล้วเริ่มใหม่อีกทีนะจ๊ะ', '🤔', 'ลองใหม่');
+                return;
+            }
+
+            const compareRef = prevSteps > 0 ? Math.max(prevSteps, pro.baselineCount) : pro.baselineCount;
+            if (prevSteps > 0 && prevSteps <= pro.bestMoves.length && verifyMovesSolve(vCube, solutionStack.slice().reverse())) {
+                const nextMove = solutionStack[solutionStack.length - 1];
+                highlightHint(nextMove);
+                setTutorMessage(
+                    '🧠⚡ เส้นทางปัจจุบันสั้นมากอยู่แล้ว!',
+                    `เหลือเพียง <b>${prevSteps} ขั้น</b> เท่านั้น! ปัดตามลูกศรสีทอง (<b>${nextMove}</b>): ${MOVE_DEFS[nextMove].desc}`,
+                    '🧠', `สั้นสุด ${prevSteps} ขั้น`
+                );
+                return;
+            }
+
+            solutionStack = pro.bestMoves.slice().reverse();
+            solutionStages = pro.bestMoves.map((_, idx) => `⚡ เซียนขั้นที่ ${idx + 1}/${pro.bestMoves.length}`).reverse();
+            hasScrambled = true;
+            updateCountersUI();
+            playSuccessSound();
+
+            const nextMove = solutionStack[solutionStack.length - 1];
+            highlightHint(nextMove);
+
+            const saved = Math.max(0, compareRef - pro.bestMoves.length);
+            const summaryMsg = pro.method === 'optimal-bfs'
+                ? `เจอเส้นทางลัดสั้นที่สุดแค่ <b>${pro.bestMoves.length} ขั้น</b>! ปัดตามลูกศร (<b>${nextMove}</b>): ${MOVE_DEFS[nextMove].desc}`
+                : `วิเคราะห์ ${pro.testedCount} รูปแบบ! ลดขั้นตอนเหลือเพียง <b>${pro.bestMoves.length} ขั้น</b>${saved > 0 ? ` (ลดไปได้ ${saved} ขั้น!)` : ''} • ท่าแรก (<b>${nextMove}</b>): ${MOVE_DEFS[nextMove].desc}`;
+
+            setTutorMessage('🧠⚡ เซียนลดขั้นตอนสำเร็จ!', summaryMsg, '🧠', `เหลือ ${pro.bestMoves.length} ขั้น`);
+        }
+
+        /* =====================================================================
+           11. ฟังก์ชันช่วย UI, แท็บ, ตั้งค่า และพลุฉลองชัยชนะ
+           ===================================================================== */
+        function switchTab(tabName) {
+            if (isAutoSolving) stopAutoSolve();
+
+            const tabs = ['practice', 'drills', 'real'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                const panel = document.getElementById(`panel-${t}`);
+                if (!btn || !panel) return;
+                if (t === tabName) {
+                    btn.className = 'py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-indigo-600 text-white shadow';
+                    panel.classList.remove('hidden');
+                    panel.classList.add('flex');
+                } else {
+                    btn.className = 'py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:bg-white/70';
+                    panel.classList.add('hidden');
+                    panel.classList.remove('flex');
+                }
+            });
+
+            isPaintMode = (tabName === 'real');
+            const badge = document.getElementById('stage-mode-badge');
+            const hud = document.getElementById('fullscreen-hud');
+
+            if (isPaintMode) {
+                clearHintHighlight();
+                if (activeDrill) exitDrillMode(true);
+                updatePaintCountsUI();
+                if (badge) badge.textContent = '🖌️ แตะสติกเกอร์เพื่อระบายสี (ลากเพื่อหมุนดูรอบลูก)';
+                if (hud) hud.classList.add('hidden');
+                setTutorMessage(
+                    'โหมดแก้รูบิคของจริง (6 ด้าน) 🎨',
+                    'เลือกสีพู่กันด้านล่างแล้วแตะระบายบนลูกบาศก์ 3D ให้ตรงกับของจริง จากนั้นกดปุ่มเซียนได้เลย!',
+                    '🎨', 'โหมดระบายสี'
+                );
+            } else {
+                if (badge) badge.textContent = '👆 ปัดบนลูกบาศก์เพื่อหมุน';
+                if (hud && isFullscreen3D) hud.classList.remove('hidden');
+            }
+        }
+
+        function setTutorMessage(title, htmlMsg, avatar = '🤖', badge = '') {
+            const t = document.getElementById('tutor-title');
+            const m = document.getElementById('tutor-message');
+            const a = document.getElementById('tutor-avatar');
+            const b = document.getElementById('tutor-badge');
+            const fsTxt = document.getElementById('fs-tutor-text');
+
+            if (t) t.textContent = title;
+            if (m) m.innerHTML = htmlMsg;
+            if (a) a.textContent = avatar;
+            if (b && badge) b.textContent = badge;
+            if (fsTxt) fsTxt.innerHTML = `<b>${title}</b> — ${htmlMsg}`;
+        }
+
+        function updateCountersUI() {
+            const mc = document.getElementById('move-counter');
+            const sc = document.getElementById('steps-left-counter');
+            if (mc) mc.textContent = moveCount;
+            if (sc) {
+                sc.textContent = (activeDrill && activeDrill.type === 'sequence')
+                    ? Math.max(0, activeDrill.moves.length - activeDrill.index)
+                    : solutionStack.length;
+            }
+        }
+
+        function toggleLabels() {
+            showLabels = !showLabels;
+            const btn = document.getElementById('btn-labels');
+            if (btn) btn.textContent = showLabels ? '🏷️ ป้ายด้าน: เปิด' : '🏷️ ป้ายด้าน: ปิด';
+            refreshCenterLabels();
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('btn-sound');
+            if (btn) btn.textContent = soundEnabled ? '🔊 เสียง' : '🔇 ปิดเสียง';
+        }
+
+        function setAnimSpeed(mode) {
+            animDurationMs = mode === 'slow' ? 420 : mode === 'fast' ? 130 : 240;
+            ['slow', 'normal', 'fast'].forEach(k => {
+                const el = document.getElementById(`spd-${k}`);
+                if (!el) return;
+                el.className = k === mode
+                    ? 'px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-600 text-white'
+                    : 'px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-100';
+            });
+        }
+
+        function celebrateWin(message) {
+            clearHintHighlight();
+            playSuccessSound();
+            setTutorMessage('เก่งมากๆ เลย!! 🏆✨', message, '🥳', 'สำเร็จแล้ว!');
+
+            const colors = ['#facc15', '#34d399', '#60a5fa', '#f472b6', '#fb923c', '#a78bfa'];
+            for (let i = 0; i < 42; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = `${Math.random() * 100}vw`;
+                piece.style.background = colors[i % colors.length];
+                piece.style.animationDelay = `${Math.random() * 0.55}s`;
+                document.body.appendChild(piece);
+                setTimeout(() => piece.remove(), 3100);
+            }
+        }
+
+        /* =====================================================================
+           12. ลูปแอนิเมชันหลัก 60fps (Smooth Camera, Zoom, Rotation & Golden Arrows)
+           ===================================================================== */
+        function animate(now) {
+            requestAnimationFrame(animate);
+            if (!renderer || !scene || !camera) return;
+
+            // เคลื่อนกล้องแบบนุ่มนวลเมื่อกดรีเซ็ตมุมมองหรือเล็งตรงหน้าทั้ง 6 ด้าน
+            if (targetCamTheta !== null && targetCamPhi !== null) {
+                let dTheta = targetCamTheta - camTheta;
+                while (dTheta > Math.PI) dTheta -= Math.PI * 2;
+                while (dTheta < -Math.PI) dTheta += Math.PI * 2;
+                const dPhi = targetCamPhi - camPhi;
+
+                if (Math.abs(dTheta) < 0.005 && Math.abs(dPhi) < 0.005) {
+                    camTheta = targetCamTheta;
+                    camPhi = targetCamPhi;
+                    targetCamTheta = null;
+                    targetCamPhi = null;
+                } else {
+                    camTheta += dTheta * 0.16;
+                    camPhi += dPhi * 0.16;
+                }
+                updateCameraPosition();
+            }
+
+            // ซูมเข้า-ออกแบบนุ่มนวล (+ / -) โดยคงสัดส่วนลูกบาศก์ 1:1
+            if (Math.abs(targetZoomScale - zoomScale) > 0.002) {
+                zoomScale += (targetZoomScale - zoomScale) * 0.18;
+                camRadius = baseFitRadius / zoomScale;
+                updateCameraPosition();
+            } else if (zoomScale !== targetZoomScale) {
+                zoomScale = targetZoomScale;
+                camRadius = baseFitRadius / zoomScale;
+                updateCameraPosition();
+            }
+
+            // แอนิเมชันหมุนชั้นลูกบาศก์แบบ Ease In-Out
+            if (currentAnim) {
+                const elapsed = now - currentAnim.startTime;
+                const t = Math.min(1, elapsed / currentAnim.duration);
+                const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+                pivotGroup.rotation[currentAnim.def.axis] = currentAnim.targetAngle * eased;
+                if (t >= 1) finishCurrentAnimation();
+            }
+
+            // แอนิเมชันลูกศรสีทองเรืองแสงและแสงชีพจรบนชั้นคำใบ้
+            if (activeHintMove && !isAnimating) {
+                const pulse = 0.5 + 0.5 * Math.sin(now * 0.007);
+                for (const arrow of hintArrowGroup.children) {
+                    const { basePos, tangent } = arrow.userData;
+                    arrow.position.copy(basePos).addScaledVector(tangent, (pulse - 0.5) * 0.24);
+                }
+                const def = MOVE_DEFS[activeHintMove];
+                if (def) {
+                    const glow = 0.08 + pulse * 0.16;
+                    for (const c of cubies) {
+                        const coord = def.axis === 'x' ? c.userData.gx
+                                    : def.axis === 'y' ? c.userData.gy
+                                    : c.userData.gz;
+                        if (coord === def.layer) {
+                            for (const m of c.material) {
+                                if (m && m.emissive && m !== blackBodyMat) {
+                                    m.emissive.setHex(0xfde047);
+                                    m.emissiveIntensity = glow;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // เริ่มต้นทำงานทั้งหมดหลังหน้าเว็บโหลดสมบูรณ์
+        window.onload = function () {
+            const ok = initThree();
+            updateZoomUI();
+            updateCountersUI();
+            if (ok) {
+                requestAnimationFrame(animate);
+            }
+        };
+    </script>
+</body>
+</html>
