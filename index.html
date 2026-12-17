@@ -136,6 +136,20 @@
             filter: brightness(1.08);
         }
 
+        /* การ์ดแผนที่ชื่อขั้นตอนโหมดเหนือเซียน (จำง่ายสำหรับทำจริง) */
+        .gm-step-active {
+            background: linear-gradient(135deg, #fefce8 0%, #eef2ff 100%);
+            border-color: #6366f1 !important;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.28), 0 4px 10px rgba(79, 70, 229, 0.14);
+        }
+        .gm-roadmap-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .gm-roadmap-scroll::-webkit-scrollbar-thumb {
+            background: rgba(129, 140, 248, 0.45);
+            border-radius: 9999px;
+        }
+
         /* แอนิเมชันพลุฉลองเมื่อแก้สำเร็จ */
         @keyframes confettiFall {
             0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
@@ -376,6 +390,48 @@
                                 <span>👑⚡</span>
                                 <span>โหมดเหนือเซียน: ลดขั้นสั้นสุดระดับแชมป์โลก!</span>
                             </button>
+
+                            <!-- การ์ดแผนที่ชื่อขั้นตอนโหมดเหนือเซียน (จำง่ายสำหรับนำไปบิดจริง) -->
+                            <div id="gm-roadmap-card" class="hidden mt-2.5 rounded-2xl border-2 border-purple-200 bg-gradient-to-br from-indigo-50/90 via-purple-50/80 to-amber-50/80 p-3 flex flex-col gap-2 shadow-sm">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-base">👑</span>
+                                        <span class="font-bold text-xs sm:text-sm text-indigo-950">แผนที่ชื่อขั้นจำง่าย (เหนือเซียน)</span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span id="gm-roadmap-progress" class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">0 / 0 ขั้น</span>
+                                        <button id="btn-gm-toggle-list" onclick="toggleGMRoadmapExpanded()"
+                                            class="px-2 py-0.5 rounded-lg bg-white/90 hover:bg-white border border-purple-200 text-purple-800 text-[10px] font-bold transition-colors">
+                                            🔼 ย่อรายการ
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- กล่องเตือนเมื่อบิดหลุดแผนชั่วคราว -->
+                                <div id="gm-recovery-banner" class="hidden rounded-xl bg-amber-100 border border-amber-300 px-2.5 py-1.5 text-[11px] font-bold text-amber-900"></div>
+
+                                <!-- กล่องโฟกัสชื่อขั้นปัจจุบัน + ชุดคำท่องจำ -->
+                                <div id="gm-current-spotlight" class="rounded-2xl bg-white/95 border border-indigo-200 p-2.5 flex items-center gap-2.5 shadow-sm">
+                                    <div id="gm-cur-badge" class="w-11 h-11 rounded-xl border-2 flex items-center justify-center font-kid font-extrabold text-lg shrink-0 shadow-sm">
+                                        R
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span id="gm-cur-phase" class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[10px] font-bold">เฟส 1</span>
+                                            <span id="gm-cur-tag" class="hidden px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-bold"></span>
+                                        </div>
+                                        <div id="gm-cur-name" class="font-bold text-sm text-slate-900 mt-0.5 leading-snug">
+                                            ขวาหมุนขึ้น (แดงขึ้น)
+                                        </div>
+                                        <div id="gm-cur-chunk-cue" class="text-[11px] text-indigo-700 font-medium mt-0.5 leading-snug">
+                                            🧠 ชุดจำที่ 1: ...
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- รายการชื่อทุกขั้นแบ่งตามชุดจำ (Chunk) -->
+                                <div id="gm-roadmap-list" class="gm-roadmap-scroll max-h-52 overflow-y-auto pr-1 flex flex-col gap-2"></div>
+                            </div>
                         </div>
 
                         <!-- แถบสถานะนับถอยหลังขณะหมุน Auto -->
@@ -586,6 +642,11 @@
                             <button onclick="clearPaintToGray()" class="btn-game py-2 px-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold text-xs flex items-center justify-center gap-1">
                                 <span>🧹</span><span>ล้างสีเริ่มระบายใหม่</span>
                             </button>
+                            <button onclick="fillSampleScrambledPaint()" class="btn-game py-2 px-2 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs flex items-center justify-center gap-1">
+                                <span>🎲</span><span>ลองสุ่มสีตัวอย่าง</span>
+                            </button>
+                        </div>
+
                         <!-- ปุ่มหลัก: โหมดเหนือเซียน vs โหมดเซียน vs โหมดฝึกเด็ก 7 ขั้น -->
                         <div class="flex flex-col gap-2">
                             <button onclick="solvePaintedCubeGrandmaster()" class="btn-game btn-grandmaster w-full py-3 px-4 rounded-2xl text-white font-kid font-bold text-base flex items-center justify-center gap-2">
@@ -814,6 +875,8 @@
         let isPaintMode = false;
         let selectedBrush = 'U';
         let isFullscreen3D = false;
+        let grandmasterPlan = null;       // แผนชื่อแต่ละขั้นจำง่ายของโหมดเหนือเซียน
+        let gmRoadmapExpanded = true;
 
         // สถานะกล้องและการซูม (+ / -)
         let camTheta = Math.PI / 4;
@@ -1734,6 +1797,7 @@
                     }
 
                     updateCountersUI();
+                    updateGrandmasterRoadmapUI();
                 }
             });
         }
@@ -1742,6 +1806,7 @@
             if (isAnimating) return;
             if (isAutoSolving) stopAutoSolve();
             if (activeDrill) exitDrillMode(true);
+            clearGrandmasterPlan();
             clearHintHighlight();
 
             // รีเซ็ตก่อนสุ่มใหม่เพื่อให้จำนวนขั้นแม่นยำ
@@ -1935,6 +2000,7 @@
                         solutionStack.pop();
                         if (solutionStages.length > 0) solutionStages.pop();
                         updateCountersUI();
+                        updateGrandmasterRoadmapUI();
 
                         if (isCubeSolved() || solutionStack.length === 0) {
                             const elapsedSec = ((performance.now() - autoScheduleStartTime) / 1000).toFixed(1);
@@ -2126,6 +2192,7 @@
                         solutionStages.push('ขั้นที่ย้อนกลับ');
                     }
                     updateCountersUI();
+                    updateGrandmasterRoadmapUI();
                     if (!isCubeSolved() && solutionStack.length > 0 && !activeDrill) {
                         highlightHint(solutionStack[solutionStack.length - 1]);
                     }
@@ -2137,6 +2204,7 @@
             if (isAnimating) return;
             if (isAutoSolving) stopAutoSolve();
             if (activeDrill) exitDrillMode(true);
+            clearGrandmasterPlan();
             clearHintHighlight();
             buildRubiksCube();
             moveQueue = [];
@@ -2156,6 +2224,7 @@
         function startDrill(drillId) {
             if (isAnimating) return;
             if (isAutoSolving) stopAutoSolve();
+            clearGrandmasterPlan();
             clearHintHighlight();
             buildRubiksCube();
             moveQueue = [];
@@ -3448,6 +3517,7 @@
             }
 
             isPaintMode = false;
+            clearGrandmasterPlan();
             solutionStack = result.steps.map(s => s.move).reverse();
             solutionStages = result.steps.map(s => s.stage).reverse();
             userHistory = [];
@@ -4025,6 +4095,7 @@
             }
 
             isPaintMode = false;
+            clearGrandmasterPlan();
             solutionStack = pro.bestMoves.slice().reverse();
             solutionStages = pro.bestMoves.map((_, idx) => `⚡ เซียนขั้นที่ ${idx + 1}/${pro.bestMoves.length}`).reverse();
             userHistory = [];
@@ -4076,7 +4147,7 @@
                 );
                 return;
             }
-
+            clearGrandmasterPlan();
             solutionStack = pro.bestMoves.slice().reverse();
             solutionStages = pro.bestMoves.map((_, idx) => `⚡ เซียนขั้นที่ ${idx + 1}/${pro.bestMoves.length}`).reverse();
             hasScrambled = true;
@@ -4645,6 +4716,375 @@
             };
         }
 
+        // พจนานุกรมชื่อท่าจำง่ายภาษาไทย (สีหน้า + ทิศมือจริง) สำหรับโหมดเหนือเซียน
+        const GM_MOVE_NICKNAMES = {
+            "U":  { face: 'U', short: 'บนปัดซ้าย',     full: 'บนปัดซ้าย (ขาวซ้าย)',       doubleName: 'บนพลิกคู่ 180° (ขาวกลับด้าน)' },
+            "U'": { face: 'U', short: 'บนปัดขวา',      full: 'บนปัดขวา (ขาวขวา)',         doubleName: 'บนพลิกคู่ 180° (ขาวกลับด้าน)' },
+            "D":  { face: 'D', short: 'ล่างปัดขวา',     full: 'ล่างปัดขวา (เหลืองขวา)',     doubleName: 'ล่างพลิกคู่ 180° (เหลืองกลับด้าน)' },
+            "D'": { face: 'D', short: 'ล่างปัดซ้าย',    full: 'ล่างปัดซ้าย (เหลืองซ้าย)',    doubleName: 'ล่างพลิกคู่ 180° (เหลืองกลับด้าน)' },
+            "R":  { face: 'R', short: 'ขวาหมุนขึ้น',    full: 'ขวาหมุนขึ้น (แดงขึ้น)',      doubleName: 'ขวาพลิกคู่ 180° (แดงกลับด้าน)' },
+            "R'": { face: 'R', short: 'ขวาหมุนลง',     full: 'ขวาหมุนลง (แดงลง)',         doubleName: 'ขวาพลิกคู่ 180° (แดงกลับด้าน)' },
+            "L":  { face: 'L', short: 'ซ้ายหมุนลง',     full: 'ซ้ายหมุนลง (ส้มลง)',        doubleName: 'ซ้ายพลิกคู่ 180° (ส้มกลับด้าน)' },
+            "L'": { face: 'L', short: 'ซ้ายหมุนขึ้น',   full: 'ซ้ายหมุนขึ้น (ส้มขึ้น)',      doubleName: 'ซ้ายพลิกคู่ 180° (ส้มกลับด้าน)' },
+            "F":  { face: 'F', short: 'หน้าตามเข็ม',    full: 'หน้าตามเข็ม (เขียวตามเข็ม)',  doubleName: 'หน้าพลิกคู่ 180° (เขียวกลับด้าน)' },
+            "F'": { face: 'F', short: 'หน้าทวนเข็ม',    full: 'หน้าทวนเข็ม (เขียวทวนเข็ม)',  doubleName: 'หน้าพลิกคู่ 180° (เขียวกลับด้าน)' },
+            "B":  { face: 'B', short: 'หลังตามเข็ม',    full: 'หลังตามเข็ม (น้ำเงินตามเข็ม)', doubleName: 'หลังพลิกคู่ 180° (น้ำเงินกลับด้าน)' },
+            "B'": { face: 'B', short: 'หลังทวนเข็ม',    full: 'หลังทวนเข็ม (น้ำเงินทวนเข็ม)', doubleName: 'หลังพลิกคู่ 180° (น้ำเงินกลับด้าน)' }
+        };
+
+        // รูปแบบท่าคอมโบยอดฮิตที่ตรวจเจออัตโนมัติในคำเฉลยเหนือเซียนเพื่อช่วยให้จำง่ายขึ้น
+        const GM_COMBO_PATTERNS = [
+            { seq: ['R', 'U', "R'", "U'"],  name: '🔥 ท่าไม้ตายขวา (ขึ้น-ซ้าย-ลง-ขวา)' },
+            { seq: ["L'", "U'", 'L', 'U'],  name: '🔥 ท่าไม้ตายซ้าย (ขึ้น-ขวา-ลง-ซ้าย)' },
+            { seq: ['F', "R'", "F'", 'R'],  name: '🔨 ท่าค้อนหน้า-ขวา' },
+            { seq: ["R'", 'F', 'R', "F'"],  name: '🔨 ท่าค้อนขวา-หน้า' },
+            { seq: ['R', 'U', "R'"],        name: '⚡ ชุดยก-ปัด-เก็บขวา' },
+            { seq: ["R'", "U'", 'R'],       name: '⚡ ชุดลง-ขวา-เก็บขวา' },
+            { seq: ["L'", "U'", 'L'],       name: '⚡ ชุดยก-ปัด-เก็บซ้าย' },
+            { seq: ['L', 'U', "L'"],        name: '⚡ ชุดลง-ซ้าย-เก็บซ้าย' },
+            { seq: ['R', "U'", "R'"],       name: '⚡ ชุดยก-ปัดขวา-เก็บ' },
+            { seq: ["L'", 'U', 'L'],        name: '⚡ ชุดยก-ปัดซ้าย-เก็บ' }
+        ];
+
+        // สร้างแผนชื่อแต่ละขั้น (เฟส + ชื่อท่าจำง่าย + จับคู่ 180° + คอมโบ + ชุดท่องจำ)
+        function buildGrandmasterStepPlan(origVCube, bestMoves, meta = {}) {
+            const total = bestMoves.length;
+            const sim = normalizeVCubeByCenters(origVCube);
+            let g1ReachIdx = -1;
+
+            // จำลองการหมุนทีละขั้นเพื่อตรวจจุดเข้าสู่เฟส 2 (กลุ่มย่อย G1: ตั้งแกนสีเรียบร้อย)
+            if (sim) {
+                for (let i = 0; i < total; i++) {
+                    applyVirtualMove(sim, bestMoves[i]);
+                    if (g1ReachIdx === -1 && i < total - 1) {
+                        const cb = vCubeToCubie(sim);
+                        if (!cb.error && getTwist(cb.co) === 0 && getFlip(cb.eo) === 0 && getUDSlice(cb.ep) === 0) {
+                            g1ReachIdx = i;
+                        }
+                    }
+                }
+            }
+
+            // ตรวจจับการหมุนซ้ำ 2 ครั้งติด (พลิกคู่ 180° เช่น R2, U2, F2)
+            const doubleInfo = new Array(total).fill(null);
+            for (let i = 0; i < total - 1; i++) {
+                if (bestMoves[i] === bestMoves[i + 1] && !doubleInfo[i]) {
+                    doubleInfo[i] = { part: 1, face: bestMoves[i][0] };
+                    doubleInfo[i + 1] = { part: 2, face: bestMoves[i][0] };
+                    i++;
+                }
+            }
+
+            // ตรวจจับท่าคอมโบยอดฮิตภายในลำดับท่า
+            const comboLabels = new Array(total).fill('');
+            for (let i = 0; i < total; i++) {
+                if (comboLabels[i]) continue;
+                for (const pat of GM_COMBO_PATTERNS) {
+                    if (i + pat.seq.length > total) continue;
+                    let match = true;
+                    for (let k = 0; k < pat.seq.length; k++) {
+                        if (bestMoves[i + k] !== pat.seq[k] || comboLabels[i + k]) {
+                            match = false;
+                            break;
+                        }
+                    }
+                    if (match) {
+                        for (let k = 0; k < pat.seq.length; k++) {
+                            comboLabels[i + k] = `${pat.name} (${k + 1}/${pat.seq.length})`;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            // กำหนดชื่อเฟสและชื่อแต่ละขั้นให้อ่านปุ๊บจำได้ปั๊บ
+            const steps = [];
+            for (let i = 0; i < total; i++) {
+                const m = bestMoves[i];
+                const nick = GM_MOVE_NICKNAMES[m] || {
+                    face: m[0],
+                    short: MOVE_DEFS[m] ? MOVE_DEFS[m].desc : m,
+                    full: MOVE_DEFS[m] ? MOVE_DEFS[m].desc : m,
+                    doubleName: m
+                };
+                const dbl = doubleInfo[i];
+
+                // กำหนดชื่อเฟสตามช่วงจริงของลูกบาศก์
+                let phaseName = '';
+                let phaseShort = '';
+                if (meta.method === 'optimal-bfs' || total <= 6) {
+                    if (i === total - 1) {
+                        phaseName = '🏁 ท่าปิดเกมสายฟ้า: จบสมบูรณ์!';
+                        phaseShort = 'ปิดเกม';
+                    } else {
+                        phaseName = '⚡ เฟสสายฟ้า: เส้นทางลัดสั้นสุด';
+                        phaseShort = 'สายฟ้า';
+                    }
+                } else if (i === total - 1) {
+                    phaseName = '🏁 ท่าปิดเกมแชมป์โลก: จบสมบูรณ์!';
+                    phaseShort = 'ปิดเกม';
+                } else if (i >= total - 3) {
+                    phaseName = '🎯 ช่วงปิดเกม: เข้าเส้นชัย';
+                    phaseShort = 'ใกล้จบ';
+                } else if (g1ReachIdx >= 1 && g1ReachIdx < total - 2) {
+                    if (i <= Math.floor(g1ReachIdx / 2)) {
+                        phaseName = '🧭 เฟส 1/2: เปิดเกมตั้งแกนขาว-เหลือง';
+                        phaseShort = 'เฟส 1 เปิดแกน';
+                    } else if (i <= g1ReachIdx) {
+                        phaseName = '🧩 เฟส 1/2: ล็อกขอบกลางเข้าโหมด G1';
+                        phaseShort = 'เฟส 1 ล็อกแกน';
+                    } else {
+                        phaseName = '🔁 เฟส 2/2: พลิกคู่เรียงสีเข้าล็อก';
+                        phaseShort = 'เฟส 2 เรียงสี';
+                    }
+                } else {
+                    const ratio = i / total;
+                    if (ratio < 0.35) {
+                        phaseName = '🧭 ช่วงที่ 1: เปิดเกมแกะสีเข้าแกน';
+                        phaseShort = 'ช่วง 1 เปิดแกน';
+                    } else if (ratio < 0.72) {
+                        phaseName = '🧩 ช่วงที่ 2: จับคู่แถวสีหลัก';
+                        phaseShort = 'ช่วง 2 จับคู่';
+                    } else {
+                        phaseName = '🔁 ช่วงที่ 3: พลิกคู่เรียงครบหน้า';
+                        phaseShort = 'ช่วง 3 เรียงสี';
+                    }
+                }
+
+                // สร้างชื่อขั้นที่จำได้ง่ายเมื่อทำจริง
+                let memorableName = nick.full;
+                let tagText = '';
+                if (i === total - 1 && !dbl) {
+                    memorableName = `🏁 ปิดเกม: ${nick.full}`;
+                    tagText = '🏆 ขั้นสุดท้าย!';
+                } else if (dbl) {
+                    memorableName = dbl.part === 1
+                        ? `${nick.doubleName} — ครั้งที่ 1/2`
+                        : `${nick.doubleName} — ครั้งที่ 2/2`;
+                    tagText = `🔁 พลิกคู่ ${dbl.face}2 (${dbl.part}/2)`;
+                } else if (comboLabels[i]) {
+                    tagText = comboLabels[i];
+                }
+
+                steps.push({
+                    index: i,
+                    move: m,
+                    face: nick.face,
+                    shortName: dbl ? `${nick.face}2 (${dbl.part}/2) ${nick.short}` : nick.short,
+                    memorableName,
+                    phaseName,
+                    phaseShort,
+                    tagText,
+                    doublePart: dbl ? dbl.part : 0,
+                    chunkId: 0,
+                    chunkCue: ''
+                });
+            }
+
+            // แบ่งกลุ่มคำท่องจำ (Memory Chunks) ชุดละ 3-4 ท่า โดยไม่ตัดกลางท่าพลิกคู่ 180°
+            const chunks = [];
+            let cursor = 0;
+            let chunkNum = 1;
+            while (cursor < total) {
+                let end = Math.min(total, cursor + 4);
+                // ถ้าเหลือเศษ 1 ท่า ให้ยุบรวมหรือแบ่ง 3+2 เพื่อไม่ให้มีชุดเดี่ยวๆ
+                if (total - end === 1 && end - cursor >= 3) end--;
+                // ห้ามตัดกลางท่าพลิกคู่ 180°
+                if (end < total && steps[end].doublePart === 2) end = Math.min(total, end + 1);
+
+                // สร้างคำท่องจำสั้นๆ ประจำชุด เช่น "ขวาขึ้น → บนซ้าย → หน้าพลิกคู่ 180°"
+                const cueParts = [];
+                for (let k = cursor; k < end; k++) {
+                    const st = steps[k];
+                    const nick = GM_MOVE_NICKNAMES[st.move];
+                    if (st.doublePart === 1 && k + 1 < end && steps[k + 1].doublePart === 2) {
+                        cueParts.push(`${nick ? nick.short.replace(/หมุน|ปัด/, '') : st.move} 2 ที (${st.face}2)`);
+                        k++;
+                    } else {
+                        cueParts.push(nick ? nick.short : st.move);
+                    }
+                }
+                const chunkCue = `🧠 ชุดจำที่ ${chunkNum}: ${cueParts.join(' → ')}`;
+                const chunkItems = [];
+                for (let k = cursor; k < end; k++) {
+                    steps[k].chunkId = chunkNum;
+                    steps[k].chunkCue = chunkCue;
+                    chunkItems.push(steps[k]);
+                }
+                chunks.push({
+                    id: chunkNum,
+                    title: `ชุดจำที่ ${chunkNum}`,
+                    phaseShort: steps[cursor].phaseShort,
+                    cue: chunkCue,
+                    steps: chunkItems
+                });
+                cursor = end;
+                chunkNum++;
+            }
+
+            return { steps, chunks, total };
+        }
+
+        function clearGrandmasterPlan() {
+            grandmasterPlan = null;
+            const card = document.getElementById('gm-roadmap-card');
+            if (card) card.classList.add('hidden');
+        }
+
+        function toggleGMRoadmapExpanded() {
+            gmRoadmapExpanded = !gmRoadmapExpanded;
+            updateGrandmasterRoadmapUI();
+        }
+
+        function updateGrandmasterRoadmapUI() {
+            const card = document.getElementById('gm-roadmap-card');
+            if (!card) return;
+            if (!grandmasterPlan || !grandmasterPlan.steps || grandmasterPlan.steps.length === 0) {
+                card.classList.add('hidden');
+                return;
+            }
+
+            const total = grandmasterPlan.total;
+            // ตรวจความตรงกันจากก้น solutionStack เพื่อหาว่าตอนนี้อยู่ขั้นไหนของแผนเหนือเซียน
+            let matchedTail = 0;
+            const maxCheck = Math.min(solutionStack.length, total);
+            for (let k = 0; k < maxCheck; k++) {
+                if (solutionStack[k] === grandmasterPlan.steps[total - 1 - k].move) {
+                    matchedTail++;
+                } else {
+                    break;
+                }
+            }
+
+            // ถ้าผู้เล่นเปลี่ยนแผนไปจนไม่เหลือส่วนที่ตรงกับแผนเหนือเซียน (และยังไม่เสร็จ) ให้ซ่อนการ์ด
+            if (solutionStack.length > 0 && matchedTail === 0) {
+                clearGrandmasterPlan();
+                return;
+            }
+
+            card.classList.remove('hidden');
+            const doneCount = total - matchedTail;
+            const recoveryCount = Math.max(0, solutionStack.length - matchedTail);
+
+            const progEl = document.getElementById('gm-roadmap-progress');
+            const toggleBtn = document.getElementById('btn-gm-toggle-list');
+            const recBanner = document.getElementById('gm-recovery-banner');
+            const spotlight = document.getElementById('gm-current-spotlight');
+            const listEl = document.getElementById('gm-roadmap-list');
+
+            if (progEl) {
+                progEl.textContent = doneCount >= total && recoveryCount === 0
+                    ? `🏆 ครบ ${total}/${total} ขั้น!`
+                    : `ทำแล้ว ${doneCount} / ${total} ขั้น`;
+            }
+            if (toggleBtn) {
+                toggleBtn.textContent = gmRoadmapExpanded ? '🔼 ย่อรายการ' : '📋 ดูชื่อทุกขั้น';
+            }
+
+            if (recBanner) {
+                if (recoveryCount > 0) {
+                    recBanner.classList.remove('hidden');
+                    recBanner.textContent = `↩️ ปัดย้อน ${recoveryCount} ท่าตามลูกศรสีทอง เพื่อกลับเข้าสู่ขั้นที่ ${doneCount + 1} ของแผนเหนือเซียน`;
+                } else {
+                    recBanner.classList.add('hidden');
+                }
+            }
+
+            // อัปเดตกล่องโฟกัสชื่อขั้นปัจจุบัน
+            if (spotlight) {
+                if (doneCount >= total && recoveryCount === 0) {
+                    spotlight.classList.add('hidden');
+                } else {
+                    spotlight.classList.remove('hidden');
+                    const curStep = grandmasterPlan.steps[Math.min(doneCount, total - 1)];
+                    const colCfg = COLORS[curStep.face] || COLORS.U;
+
+                    const badgeEl = document.getElementById('gm-cur-badge');
+                    const phaseEl = document.getElementById('gm-cur-phase');
+                    const tagEl = document.getElementById('gm-cur-tag');
+                    const nameEl = document.getElementById('gm-cur-name');
+                    const cueEl = document.getElementById('gm-cur-chunk-cue');
+
+                    if (badgeEl) {
+                        badgeEl.textContent = curStep.move;
+                        badgeEl.style.backgroundColor = colCfg.hex;
+                        badgeEl.style.borderColor = colCfg.border;
+                        badgeEl.style.color = colCfg.text;
+                    }
+                    if (phaseEl) phaseEl.textContent = curStep.phaseName;
+                    if (tagEl) {
+                        if (curStep.tagText) {
+                            tagEl.textContent = curStep.tagText;
+                            tagEl.classList.remove('hidden');
+                        } else {
+                            tagEl.classList.add('hidden');
+                        }
+                    }
+                    if (nameEl) {
+                        nameEl.textContent = `ขั้นที่ ${curStep.index + 1}/${total}: ${curStep.memorableName}`;
+                    }
+                    if (cueEl) cueEl.textContent = curStep.chunkCue;
+                }
+            }
+
+            // แสดงรายการชื่อทุกขั้นแบ่งตามชุดจำ (Chunk)
+            if (listEl) {
+                if (!gmRoadmapExpanded) {
+                    listEl.classList.add('hidden');
+                    return;
+                }
+                listEl.classList.remove('hidden');
+                listEl.innerHTML = '';
+
+                grandmasterPlan.chunks.forEach(chunk => {
+                    const groupBox = document.createElement('div');
+                    groupBox.className = 'rounded-xl bg-white/80 border border-indigo-100 p-2 flex flex-col gap-1.5';
+
+                    const groupHead = document.createElement('div');
+                    groupHead.className = 'flex items-center justify-between gap-1 text-[10px] font-bold text-indigo-800';
+                    groupHead.innerHTML = `<span>${chunk.cue}</span><span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600 shrink-0">${chunk.phaseShort}</span>`;
+                    groupBox.appendChild(groupHead);
+
+                    const rowGrid = document.createElement('div');
+                    rowGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-1';
+
+                    chunk.steps.forEach(st => {
+                        const isDone = st.index < doneCount;
+                        const isCurrent = st.index === doneCount && recoveryCount === 0;
+                        const colCfg = COLORS[st.face] || COLORS.U;
+
+                        const item = document.createElement('div');
+                        item.className = `rounded-xl border px-2 py-1.5 flex items-center gap-2 text-[11px] transition-all ${
+                            isCurrent
+                                ? 'gm-step-active font-bold text-indigo-950'
+                                : isDone
+                                    ? 'bg-emerald-50/80 border-emerald-200 text-emerald-800 opacity-75'
+                                    : 'bg-white border-slate-200 text-slate-700'
+                        }`;
+                        if (isCurrent) item.id = 'gm-active-step-row';
+
+                        const statusMark = isDone ? '✅' : isCurrent ? '👉' : `${st.index + 1}.`;
+                        item.innerHTML = `
+                            <span class="w-4 text-center shrink-0 font-bold text-[10px]">${statusMark}</span>
+                            <span class="w-6 h-6 rounded-lg border flex items-center justify-center font-kid font-bold text-xs shrink-0"
+                                  style="background:${colCfg.hex}; border-color:${colCfg.border}; color:${colCfg.text};">${st.move}</span>
+                            <span class="truncate flex-1" title="${st.memorableName}">${st.memorableName}</span>
+                        `;
+                        rowGrid.appendChild(item);
+                    });
+
+                    groupBox.appendChild(rowGrid);
+                    listEl.appendChild(groupBox);
+                });
+
+                // เลื่อนรายการอัตโนมัติให้เห็นขั้นปัจจุบันชัดเจน
+                const activeRow = document.getElementById('gm-active-step-row');
+                if (activeRow) {
+                    activeRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                }
+            }
+        }
+
         function solvePaintedCubeGrandmaster() {
             if (isAnimating) return;
             const vCube = readVirtualCubeFrom3D();
@@ -4662,7 +5102,7 @@
 
             setTutorMessage(
                 '👑⚡ โหมดเหนือเซียนกำลังวิเคราะห์ระดับแชมป์โลก...',
-                'กำลังค้นหาเส้นทางสั้นสุดด้วยอัลกอริทึม Kociemba Two-Phase แป๊บเดียวจ้า!',
+                'กำลังค้นหาเส้นทางสั้นสุดพร้อมตั้งชื่อแต่ละขั้นให้จำง่าย แป๊บเดียวจ้า!',
                 '👑', 'กำลังคำนวณ...'
             );
 
@@ -4678,18 +5118,26 @@
                 const lblRef = runLBLSolver(vCube);
                 const lblCount = lblRef.solved ? lblRef.steps.length : 0;
 
+                // สร้างแผนชื่อแต่ละขั้นจำง่ายสำหรับทำจริง
+                grandmasterPlan = buildGrandmasterStepPlan(vCube, gm.bestMoves, gm);
+                gmRoadmapExpanded = true;
+
                 isPaintMode = false;
                 solutionStack = gm.bestMoves.slice().reverse();
-                solutionStages = gm.bestMoves.map((_, idx) => `👑 เหนือเซียนขั้นที่ ${idx + 1}/${gm.bestMoves.length}`).reverse();
+                solutionStages = grandmasterPlan.steps.map(st =>
+                    `👑 ขั้นที่ ${st.index + 1}/${grandmasterPlan.total} [${st.phaseShort}] • ${st.memorableName}`
+                ).reverse();
                 userHistory = [];
                 moveCount = 0;
                 hasScrambled = true;
                 updateCountersUI();
+                updateGrandmasterRoadmapUI();
 
                 switchTab('practice');
                 playSuccessSound();
 
-                const nextMove = solutionStack[solutionStack.length - 1];
+                const firstStep = grandmasterPlan.steps[0];
+                const nextMove = firstStep.move;
                 highlightHint(nextMove);
 
                 const saved = Math.max(0, lblCount - gm.bestMoves.length);
@@ -4700,7 +5148,7 @@
 
                 setTutorMessage(
                     '👑⚡ โหมดเหนือเซียนวิเคราะห์สำเร็จ!',
-                    `${compareTxt} • เริ่มท่าแรก (<b>${nextMove}</b>): ${MOVE_DEFS[nextMove].desc}`,
+                    `${compareTxt} • <b>ขั้นที่ 1: ${firstStep.memorableName} (${nextMove})</b> — ดูชื่อทุกขั้นจำง่ายในการ์ดแผนที่ด้านล่างได้เลย!`,
                     '👑', `เหนือเซียน ${gm.bestMoves.length} ขั้น`
                 );
             }, 30);
@@ -4721,7 +5169,7 @@
 
             setTutorMessage(
                 '👑⚡ โหมดเหนือเซียนกำลังคำนวณเส้นทางสั้นสุด...',
-                'กำลังรัน Kociemba Two-Phase ระดับแชมป์โลกเพื่อลดขั้นตอนให้สั้นที่สุด!',
+                'กำลังรัน Kociemba Two-Phase ระดับแชมป์โลก พร้อมตั้งชื่อแต่ละขั้นให้จำง่าย!',
                 '👑', 'กำลังคำนวณ...'
             );
 
@@ -4732,37 +5180,40 @@
                     return;
                 }
 
-                // หากเส้นทางเดิมสั้นกว่าหรือเท่ากันอยู่แล้ว (เช่น สุ่ม 4 ขั้น) ให้คงเส้นทางที่สั้นกว่าไว้
+                // ใช้เส้นทางที่สั้นที่สุดระหว่างของเดิมกับของใหม่ และสร้างแผนชื่อจำง่ายให้ครบทุกขั้น!
+                let chosenMoves = gm.bestMoves;
+                let chosenMeta = gm;
                 if (prevSteps > 0 && prevSteps <= gm.bestMoves.length && verifyMovesSolve(vCube, solutionStack.slice().reverse())) {
-                    const nextMove = solutionStack[solutionStack.length - 1];
-                    highlightHint(nextMove);
-                    setTutorMessage(
-                        '👑⚡ เส้นทางนี้สั้นที่สุดทางคณิตศาสตร์แล้ว!',
-                        `เหลือเพียง <b>${prevSteps} ขั้น</b> เท่านั้น! ปัดตามลูกศรสีทอง (<b>${nextMove}</b>): ${MOVE_DEFS[nextMove].desc}`,
-                        '👑', `สั้นสุด ${prevSteps} ขั้น`
-                    );
-                    return;
+                    chosenMoves = solutionStack.slice().reverse();
+                    chosenMeta = { method: chosenMoves.length <= 6 ? 'optimal-bfs' : 'kociemba-2phase', elapsedMs: gm.elapsedMs };
                 }
 
                 const lblRef = runLBLSolver(vCube);
                 const compareBase = Math.max(prevSteps, lblRef.solved ? lblRef.steps.length : 0);
 
-                solutionStack = gm.bestMoves.slice().reverse();
-                solutionStages = gm.bestMoves.map((_, idx) => `👑 เหนือเซียนขั้นที่ ${idx + 1}/${gm.bestMoves.length}`).reverse();
+                grandmasterPlan = buildGrandmasterStepPlan(vCube, chosenMoves, chosenMeta);
+                gmRoadmapExpanded = true;
+
+                solutionStack = chosenMoves.slice().reverse();
+                solutionStages = grandmasterPlan.steps.map(st =>
+                    `👑 ขั้นที่ ${st.index + 1}/${grandmasterPlan.total} [${st.phaseShort}] • ${st.memorableName}`
+                ).reverse();
                 hasScrambled = true;
                 updateCountersUI();
+                updateGrandmasterRoadmapUI();
                 playSuccessSound();
 
-                const nextMove = solutionStack[solutionStack.length - 1];
+                const firstStep = grandmasterPlan.steps[0];
+                const nextMove = firstStep.move;
                 highlightHint(nextMove);
 
-                const saved = Math.max(0, compareBase - gm.bestMoves.length);
+                const saved = Math.max(0, compareBase - chosenMoves.length);
                 const pct = compareBase > 0 ? Math.round((saved / compareBase) * 100) : 0;
                 const msg = saved > 0
-                    ? `ลดจาก <b>${compareBase} ขั้น</b> เหลือแค่ <b>${gm.bestMoves.length} ขั้น</b> (สั้นลง <b>${pct}%!</b> ใช้เวลา ${gm.elapsedMs}ms) • ท่าแรก (<b>${nextMove}</b>): ${MOVE_DEFS[nextMove].desc}`
-                    : `ค้นพบเส้นทางสั้นสุด <b>${gm.bestMoves.length} ขั้น</b> (ใช้เวลา ${gm.elapsedMs}ms) • ท่าแรก (<b>${nextMove}</b>): ${MOVE_DEFS[nextMove].desc}`;
+                    ? `ลดจาก <b>${compareBase} ขั้น</b> เหลือแค่ <b>${chosenMoves.length} ขั้น</b> (สั้นลง <b>${pct}%!</b> ใช้เวลา ${gm.elapsedMs}ms) • <b>ขั้นที่ 1: ${firstStep.memorableName} (${nextMove})</b>`
+                    : `เส้นทางสั้นสุด <b>${chosenMoves.length} ขั้น</b> (ใช้เวลา ${gm.elapsedMs}ms) • <b>ขั้นที่ 1: ${firstStep.memorableName} (${nextMove})</b>`;
 
-                setTutorMessage('👑⚡ เหนือเซียนลดขั้นตอนสำเร็จ!', msg, '👑', `เหนือเซียน ${gm.bestMoves.length} ขั้น`);
+                setTutorMessage('👑⚡ เหนือเซียนพร้อมชื่อขั้นจำง่าย!', msg, '👑', `เหนือเซียน ${chosenMoves.length} ขั้น`);
             }, 30);
         }
 
@@ -4861,6 +5312,7 @@
 
         function celebrateWin(message) {
             clearHintHighlight();
+            updateGrandmasterRoadmapUI();
             playSuccessSound();
             setTutorMessage('เก่งมากๆ เลย!! 🏆✨', message, '🥳', 'สำเร็จแล้ว!');
 
