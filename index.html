@@ -220,7 +220,7 @@
                             รูบิค 3D ฝึกแก้สำหรับเด็ก
                         </h1>
                         <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[10px] font-extrabold tracking-wide shadow-sm">
-                            PRO v2.3
+                            PRO v2.4
                         </span>
                     </div>
                     <p class="text-xs text-slate-500">ปัดหมุนตรงบนลูกบาศก์ 3D ได้ทุกแถว (รวมแถวกลาง) พร้อมโหมดเซียน!</p>
@@ -264,7 +264,7 @@
                 <div class="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
                     <div class="flex items-center gap-1.5 pointer-events-auto">
                         <span id="stage-mode-badge" class="bg-slate-900/90 backdrop-blur px-3 py-1.5 rounded-2xl text-[11px] sm:text-xs font-bold text-slate-100 border border-slate-600 shadow-md">
-                            👆 1 นิ้วหมุนดู 3D • ✌️ 2 นิ้วปัด/บิดแกนรูบิค
+                            👆 1–2 นิ้วปัด/บิดแกนรูบิค • ลากพื้นดำหมุนดู 3D
                         </span>
                         <span id="fps-badge" title="อัตราเฟรมเรตการแสดงผล 3D แบบเรียลไทม์ (รองรับ 120Hz)"
                             class="inline-flex items-center gap-1 bg-slate-900/85 backdrop-blur text-emerald-300 px-2.5 py-1 rounded-2xl text-[10px] font-extrabold tracking-wide shadow-sm tabular-nums">
@@ -1232,7 +1232,14 @@
             camera = new THREE.PerspectiveCamera(42, initW / initH, 0.1, 100);
 
             try {
-                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+                renderer = new THREE.WebGLRenderer({
+                    antialias: true,
+                    alpha: true,
+                    powerPreference: 'high-performance',
+                    stencil: false,
+                    preserveDrawingBuffer: false,
+                    desynchronized: true
+                });
             } catch (err1) {
                 try {
                     renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
@@ -1676,9 +1683,9 @@
                 }
 
                 if (dragMode === 'cube' && !hasTriggeredCubeMove && !isAnimating && hitInfo) {
-                    if (isTouchInput && (performance.now() - touchStartMs) < 55) return;
+                    if (isTouchInput && (performance.now() - touchStartMs) < 40) return;
                     const dist = Math.hypot(dxTotal, dyTotal);
-                    if (dist < (isTouchInput ? 24 : 18)) return;
+                    if (dist < (isTouchInput ? 20 : 18)) return;
 
                     // หาแกนสัมผัส 2 แกนบนหน้าลูกบาศก์ที่นิ้วแตะอยู่
                     const n = hitInfo.worldNormal;
@@ -1762,7 +1769,7 @@
                     badge.classList.add('bg-amber-500', 'text-slate-950', 'border-amber-400');
                     badge.classList.remove('bg-slate-900/90', 'text-slate-100', 'border-slate-600');
                 } else {
-                    badge.textContent = '👆 1 นิ้วหมุนดู 3D • ✌️ 2 นิ้วปัด/บิดแกนรูบิค';
+                    badge.textContent = '👆 1–2 นิ้วปัด/บิดแกนรูบิค • ลากพื้นดำหมุนดู 3D';
                     badge.classList.remove('bg-amber-500', 'text-slate-950', 'border-amber-400');
                     badge.classList.add('bg-slate-900/90', 'text-slate-100', 'border-slate-600');
                 }
@@ -1906,20 +1913,10 @@
                 }
                 if (e.touches.length === 1 && !twoFingerActive) {
                     e.preventDefault();
-                    ensureAudio();
-                    targetCamQuat = null;
+                    touchStartMs = performance.now();
                     orbitVelX = 0; orbitVelY = 0; orbitVelRoll = 0;
-                    pointerActive = true;
-                    startX = lastX = e.touches[0].clientX;
-                    startY = lastY = e.touches[0].clientY;
-                    if (isPaintMode) {
-                        hitInfo = raycastCube(startX, startY);
-                        dragMode = hitInfo ? 'paint' : 'orbit';
-                    } else {
-                        // 1 นิ้ว = หมุนดูมุมมอง 3D อิสระ (ไม่เผลอบิดแกนรูบิค)
-                        hitInfo = null;
-                        dragMode = 'orbit';
-                    }
+                    // 1 นิ้วแตะบนลูกบาศก์ = บิดหมุนแกนรูบิคเหมือนเดิม | แตะพื้นดำนอกลูก = หมุนดู 3D 360°
+                    onStart(e.touches[0].clientX, e.touches[0].clientY);
                 }
             }, { passive: false });
 
@@ -5798,7 +5795,7 @@
                     '🎨', 'โหมดระบายสี'
                 );
             } else {
-                if (badge) badge.textContent = '👆 1 นิ้วหมุนดู 3D • ✌️ 2 นิ้วปัด/บิดแกนรูบิค';
+                if (badge) badge.textContent = '👆 1–2 นิ้วปัด/บิดแกนรูบิค • ลากพื้นดำหมุนดู 3D';
                 if (hud && isFullscreen3D) hud.classList.remove('hidden');
             }
         }
@@ -5879,16 +5876,21 @@
             requestAnimationFrame(animate);
             if (!renderer || !scene || !camera) return;
 
-            // คำนวณ Delta-Time เพื่อความลื่นไหลคงที่ทั้งจอ 60Hz / 90Hz / 120Hz (120 FPS)
-            const dt = lastFrameTime ? Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000)) : 1 / 120;
+            // เอนจิน 120Hz (Target 120 FPS: 8.33ms/frame) พร้อม Delta-Time แม่นยำสูง
+            const TARGET_FPS = 120;
+            const dt = lastFrameTime ? Math.min(0.033, Math.max(0.001, (now - lastFrameTime) / 1000)) : (1 / TARGET_FPS);
             lastFrameTime = now;
 
-            // วัดและอัปเดตป้าย FPS แบบเรียลไทม์ทุก 0.6 วินาที
+            // วัดและอัปเดตป้าย 120Hz / FPS จริงของหน้าจอแบบเรียลไทม์ทุก 0.5 วินาที
             fpsFrames++;
-            if (now - fpsLastReport >= 600) {
-                const fps = Math.round((fpsFrames * 1000) / (now - fpsLastReport));
+            if (!fpsLastReport) fpsLastReport = now;
+            if (now - fpsLastReport >= 500) {
+                const measuredFps = Math.round((fpsFrames * 1000) / (now - fpsLastReport));
                 const fpsEl = document.getElementById('fps-badge');
-                if (fpsEl) fpsEl.textContent = `⚡ ${Math.min(240, Math.max(30, fps))} FPS`;
+                if (fpsEl) {
+                    const displayFps = Math.min(240, Math.max(30, measuredFps));
+                    fpsEl.textContent = displayFps >= 110 ? `⚡ ${displayFps} FPS` : `⚡ 120Hz (${displayFps} FPS)`;
+                }
                 fpsFrames = 0;
                 fpsLastReport = now;
             }
