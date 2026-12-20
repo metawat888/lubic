@@ -263,8 +263,12 @@
                 <!-- แถบปุ่มด้านบนของหน้าต่าง 3D -->
                 <div class="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
                     <div class="flex items-center gap-1.5 pointer-events-auto">
-                        <span id="stage-mode-badge" class="bg-white/90 backdrop-blur px-3 py-1.5 rounded-2xl text-xs font-bold text-indigo-700 border border-indigo-200 shadow-sm">
-                            👆 ปัดบนลูกบาศก์เพื่อหมุน
+                        <span id="stage-mode-badge" class="bg-white/90 backdrop-blur px-3 py-1.5 rounded-2xl text-[11px] sm:text-xs font-bold text-indigo-700 border border-indigo-200 shadow-sm">
+                            👆 1 นิ้วปัดแถว • ✌️ 2 นิ้วหมุนดูรอบลูก 360°
+                        </span>
+                        <span id="fps-badge" title="อัตราเฟรมเรตการแสดงผล 3D แบบเรียลไทม์ (รองรับ 120Hz)"
+                            class="hidden sm:inline-flex items-center gap-1 bg-slate-900/80 backdrop-blur text-emerald-300 px-2.5 py-1 rounded-2xl text-[10px] font-extrabold tracking-wide shadow-sm tabular-nums">
+                            ⚡ 120 FPS
                         </span>
                     </div>
                     <div class="flex items-center gap-1.5 pointer-events-auto">
@@ -443,6 +447,60 @@
                                     <span>🔄</span><span>รีเซ็ต</span>
                                 </button>
                             </div>
+                            <!-- ปุ่มโหมดพื้นฐาน Step 1-7 (ตามคู่มือ MoYu เข้าใจง่าย) -->
+                            <button id="btn-beginner-step17" onclick="startBeginnerStep1to7Mode()"
+                                class="btn-game w-full mt-2 py-2.5 px-3 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 hover:from-emerald-600 hover:to-sky-600 text-white font-kid font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md">
+                                <span>📘</span>
+                                <span>โหมดพื้นฐาน: แก้ทีละขั้น Step 1–7 (เข้าใจง่าย!)</span>
+                            </button>
+
+                            <!-- การ์ดแผนที่โหมดพื้นฐาน Step 1-7 (MoYu Beginner's Method) -->
+                            <div id="beginner-roadmap-card" class="hidden mt-2.5 rounded-2xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50/90 via-teal-50/80 to-sky-50/85 p-3 flex flex-col gap-2 shadow-sm">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-base">📘</span>
+                                        <span class="font-bold text-xs sm:text-sm text-emerald-950">โหมดพื้นฐาน Step 1–7 (MoYu)</span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span id="beg-step-badge" class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">STEP 1 / 7</span>
+                                        <button id="btn-beg-guide" onclick="toggleBeginnerGuideModal()"
+                                            class="px-2 py-0.5 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold">
+                                            📖 คู่มือสูตร 7 ขั้น
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- แถบ 7 ขั้นตอน Step 1 ถึง Step 7 -->
+                                <div id="beg-stepper-bar" class="grid grid-cols-7 gap-1">
+                                    <div data-bstep="1" class="beg-pill text-center py-1 rounded-lg text-[10px] font-extrabold bg-emerald-600 text-white">1</div>
+                                    <div data-bstep="2" class="beg-pill text-center py-1 rounded-lg text-[10px] font-extrabold bg-white text-slate-500 border border-slate-200">2</div>
+                                    <div data-bstep="3" class="beg-pill text-center py-1 rounded-lg text-[10px] font-extrabold bg-white text-slate-500 border border-slate-200">3</div>
+                                    <div data-bstep="4" class="beg-pill text-center py-1 rounded-lg text-[10px] font-extrabold bg-white text-slate-500 border border-slate-200">4</div>
+                                    <div data-bstep="5" class="beg-pill text-center py-1 rounded-lg text-[10px] font-extrabold bg-white text-slate-500 border border-slate-200">5</div>
+                                    <div data-bstep="6" class="beg-pill text-center py-1 rounded-lg text-[10px] font-extrabold bg-white text-slate-500 border border-slate-200">6</div>
+                                    <div data-bstep="7" class="beg-pill text-center py-1 rounded-lg text-[10px] font-extrabold bg-white text-slate-500 border border-slate-200">7</div>
+                                </div>
+
+                                <!-- กล่องอธิบาย Step ปัจจุบัน + สูตร -->
+                                <div class="rounded-2xl bg-white/95 border border-emerald-200 p-2.5 flex flex-col gap-1">
+                                    <div id="beg-cur-title" class="font-bold text-xs sm:text-sm text-emerald-900">STEP 1: สร้างกากบาทสีขาว</div>
+                                    <div id="beg-cur-tip" class="text-[11px] text-slate-600 leading-snug">จัดชิ้นขอบสีขาวให้ตรงกับจุดกลางทั้ง 4 ด้าน</div>
+                                    <div id="beg-cur-alg" class="hidden mt-1 px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-mono font-bold text-xs tracking-wide"></div>
+                                </div>
+
+                                <!-- คู่มือย่อ Step 1-7 แบบพับเปิดได้ -->
+                                <div id="beg-cheatsheet" class="hidden rounded-xl bg-white/95 border border-emerald-200 p-2.5 text-[11px] text-slate-700 flex-col gap-1.5 max-h-52 overflow-y-auto">
+                                    <div class="font-bold text-emerald-900">📖 สรุปสูตรพื้นฐาน 7 ขั้น (MoYu Beginner's Method)</div>
+                                    <div><b>STEP 1:</b> สร้างกากบาทสีขาว (Make a cross on base layer)</div>
+                                    <div><b>STEP 2:</b> เก็บมุมชั้นฐานให้ขาวเต็มหน้า (Solve base corners)</div>
+                                    <div><b>STEP 3:</b> เก็บขอบแถวกลาง — ซ้าย/ขวา: <code class="bg-slate-100 px-1 rounded">F U F U F U' F' U' F'</code> / <code class="bg-slate-100 px-1 rounded">R' U' R' U' R' U R U R</code></div>
+                                    <div><b>STEP 4:</b> สร้างกากบาทด้านเหลือง — <code class="bg-slate-100 px-1 rounded">F R U R' U' F'</code></div>
+                                    <div><b>STEP 5:</b> ทำหน้าเหลืองให้เต็ม — <code class="bg-slate-100 px-1 rounded">R' U' R U' R' U2 R</code> / <code class="bg-slate-100 px-1 rounded">R U R' U R U2 R'</code></div>
+                                    <div><b>STEP 6:</b> จัดมุมชั้นสุดท้าย — <code class="bg-slate-100 px-1 rounded">R2 F2 R' B' R F2 R' B R'</code> / <code class="bg-slate-100 px-1 rounded">R B' R F2 R' B R F2 R2</code></div>
+                                    <div><b>STEP 7:</b> จัดขอบจบเกม — <code class="bg-slate-100 px-1 rounded">R U' R U R U R U' R' U' R2</code> / <code class="bg-slate-100 px-1 rounded">L' U L' U' L' U' L' U L U L2</code></div>
+                                </div>
+                            </div>
+
                             <!-- ปุ่มโหมดเหนือเซียนระดับแชมป์โลก (Kociemba Two-Phase) -->
                             <button id="btn-grandmaster-opt" onclick="optimizeCurrentCubeGrandmaster()"
                                 class="btn-game btn-grandmaster w-full mt-2 py-2.5 px-3 rounded-2xl text-white font-kid font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
@@ -870,13 +928,14 @@
         /* =====================================================================
            1. ค่าคงที่สี นิยามการหมุนทั้ง 18 ท่า (รวมแถวกลาง M, E, S) และสถานะแอป
            ===================================================================== */
+        // พาเลตต์สีมาตรฐาน Speedcube ความคมชัดสูง (แยก ขาว/เหลือง และ แดง/ส้ม ชัดเจนทุกมุมแสง)
         const COLORS = {
-            U: { hex: '#FFFFFF', border: '#CBD5E1', text: '#334155', name: 'ขาว', label: 'U' },
-            D: { hex: '#FACC15', border: '#CA8A04', text: '#422006', name: 'เหลือง', label: 'D' },
-            F: { hex: '#22C55E', border: '#15803D', text: '#052E16', name: 'เขียว', label: 'F' },
-            B: { hex: '#3B82F6', border: '#1D4ED8', text: '#EFF6FF', name: 'น้ำเงิน', label: 'B' },
-            R: { hex: '#EF4444', border: '#B91C1C', text: '#FEF2F2', name: 'แดง', label: 'R' },
-            L: { hex: '#F97316', border: '#C2410C', text: '#FFF7ED', name: 'ส้ม', label: 'L' },
+            U: { hex: '#F8FAFC', border: '#CBD5E1', text: '#334155', name: 'ขาว', label: 'U' },
+            D: { hex: '#FFD600', border: '#B45309', text: '#422006', name: 'เหลือง', label: 'D' },
+            F: { hex: '#00A859', border: '#065F46', text: '#ECFDF5', name: 'เขียว', label: 'F' },
+            B: { hex: '#0055D4', border: '#1E3A8A', text: '#EFF6FF', name: 'น้ำเงิน', label: 'B' },
+            R: { hex: '#D91E2A', border: '#881337', text: '#FFF1F2', name: 'แดง', label: 'R' },
+            L: { hex: '#FF6B00', border: '#9A3412', text: '#FFF7ED', name: 'ส้ม', label: 'L' },
             X: { hex: '#CBD5E1', border: '#94A3B8', text: '#475569', name: 'ว่าง', label: '' }
         };
 
@@ -960,11 +1019,15 @@
         let grandmasterPlan = null;       // แผนชื่อแต่ละขั้นจำง่ายของโหมดเหนือเซียน
         let gmRoadmapExpanded = true;
 
-        // สถานะกล้องและการซูม (+ / -)
+        // สถานะกล้อง Quaternion Trackball 360° + 120 FPS Delta-Time + Inertia
         let camTheta = Math.PI / 4;
         let camPhi = Math.PI / 3;
         let targetCamTheta = null;
         let targetCamPhi = null;
+        let camQuat = null;
+        let targetCamQuat = null;
+        let orbitVelX = 0;
+        let orbitVelY = 0;
         let baseFitRadius = 7.2;
         let zoomScale = 1.0;
         let targetZoomScale = 1.0;
@@ -973,6 +1036,14 @@
         let camRadius = 7.2;
         let lastCanvasW = 0;
         let lastCanvasH = 0;
+        let lastFrameTime = 0;
+        let fpsFrames = 0;
+        let fpsLastReport = 0;
+        let beginnerPlan = null;
+        const _tmpAxisUp = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+        const _tmpAxisRight = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+        const _tmpQuatY = typeof THREE !== 'undefined' ? new THREE.Quaternion() : null;
+        const _tmpQuatX = typeof THREE !== 'undefined' ? new THREE.Quaternion() : null;
 
         // ระบบเสียง Tone.js (โหลดแบบปลอดภัยไม่ให้แอปค้าง)
         let synth = null;
@@ -1062,28 +1133,37 @@
             ctx.strokeStyle = cfg.border;
             ctx.stroke();
 
-            // แสงเงามันวาวด้านบนของสติกเกอร์
-            const grad = ctx.createLinearGradient(0, y, 0, y + h * 0.55);
-            grad.addColorStop(0, 'rgba(255,255,255,0.34)');
-            grad.addColorStop(1, 'rgba(255,255,255,0)');
+            // ผิวซาตินแมตต์สมจริง (ลดแสงสะท้อนจ้าเพื่อให้สีชัดเจนไม่สับสน)
+            const grad = ctx.createLinearGradient(0, y, 0, y + h);
+            grad.addColorStop(0, 'rgba(255,255,255,0.14)');
+            grad.addColorStop(0.5, 'rgba(255,255,255,0.0)');
+            grad.addColorStop(1, 'rgba(15,23,42,0.08)');
             ctx.fillStyle = grad;
             ctx.fill();
+
+            // ขอบนูนด้านในสไตล์ Speedcube MoYu
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+            ctx.stroke();
 
             // วาดตัวอักษรกำกับหน้า (U, D, F, B, R, L) เฉพาะจุดกึ่งกลาง
             if (centerLabel) {
                 ctx.fillStyle = cfg.text;
-                ctx.font = '700 96px Fredoka, Kanit, sans-serif';
+                ctx.font = '700 92px Fredoka, Kanit, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(centerLabel, 128, 134);
             }
 
             const tex = new THREE.CanvasTexture(canvas);
-            tex.anisotropy = 4;
+            tex.anisotropy = 8;
             tex.needsUpdate = true;
 
-            const mat = new THREE.MeshLambertMaterial({
+            // MeshStandardMaterial ผิวซาตินแมตต์ (roughness สูง ไม่สะท้อนแสงขาวจนหลอกตา)
+            const mat = new THREE.MeshStandardMaterial({
                 map: tex,
+                roughness: 0.62,
+                metalness: 0.02,
                 emissive: new THREE.Color(0x000000),
                 emissiveIntensity: 0
             });
@@ -1126,20 +1206,29 @@
             container.innerHTML = '';
             container.appendChild(renderer.domElement);
 
-            // แสงสว่างรอบทิศทางเพื่อให้สีรูบิคสดใสทุกด้าน ไม่มีมุมมืด
-            const ambient = new THREE.AmbientLight(0xffffff, 0.94);
+            // แสงสตูดิโอสมจริง Color-True (กระจายสม่ำเสมอ 360° แสดงมิติขอบมนชัดแต่ไม่ทำให้สีเพี้ยนหรือมืด!)
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            const ambient = new THREE.AmbientLight(0xffffff, 0.72);
             scene.add(ambient);
 
-            const hemi = new THREE.HemisphereLight(0xffffff, 0xdbeafe, 0.42);
+            const hemi = new THREE.HemisphereLight(0xffffff, 0xf8fafc, 0.48);
             scene.add(hemi);
 
-            const dir1 = new THREE.DirectionalLight(0xffffff, 0.45);
-            dir1.position.set(8, 12, 10);
-            scene.add(dir1);
+            // แสงหลัก 3 ทิศทางสมดุลรอบลูกบาศก์ (หน้า-บน / ซ้าย-หลัง / ล่าง) ป้องกันเงาดำทับสี
+            const keyLight = new THREE.DirectionalLight(0xffffff, 0.34);
+            keyLight.position.set(7, 11, 9);
+            scene.add(keyLight);
 
-            const dir2 = new THREE.DirectionalLight(0xe0e7ff, 0.25);
-            dir2.position.set(-8, -6, -8);
-            scene.add(dir2);
+            const fillLight = new THREE.DirectionalLight(0xf8fafc, 0.28);
+            fillLight.position.set(-9, 4, -8);
+            scene.add(fillLight);
+
+            const bottomFill = new THREE.DirectionalLight(0xffffff, 0.26);
+            bottomFill.position.set(0, -10, 4);
+            scene.add(bottomFill);
+
+            // ตั้งค่าเริ่มต้น Quaternion กล้อง
+            camQuat = sphericalToQuat(camTheta, camPhi);
 
             cubeGroup = new THREE.Group();
             scene.add(cubeGroup);
@@ -1190,7 +1279,35 @@
             }
             cubies = [];
 
-            const boxGeo = new THREE.BoxGeometry(0.95, 0.95, 0.95);
+            // โครงสร้าง Speedcube สมจริง: ตัวเรือนพลาสติก ABS สีดำขอบมน + แผ่นสี 3D นูนมนสไตล์ MoYu
+            const boxGeo = new THREE.BoxGeometry(0.935, 0.935, 0.935);
+            const tileShape = new THREE.Shape();
+            const ts = 0.39, tr = 0.085;
+            tileShape.moveTo(-ts + tr, -ts);
+            tileShape.lineTo(ts - tr, -ts);
+            tileShape.quadraticCurveTo(ts, -ts, ts, -ts + tr);
+            tileShape.lineTo(ts, ts - tr);
+            tileShape.quadraticCurveTo(ts, ts, ts - tr, ts);
+            tileShape.lineTo(-ts + tr, ts);
+            tileShape.quadraticCurveTo(-ts, ts, -ts, ts - tr);
+            tileShape.lineTo(-ts, -ts + tr);
+            tileShape.quadraticCurveTo(-ts, -ts, -ts + tr, -ts);
+            const bevelTileGeo = new THREE.ExtrudeGeometry(tileShape, {
+                depth: 0.022,
+                bevelEnabled: true,
+                bevelThickness: 0.016,
+                bevelSize: 0.018,
+                bevelSegments: 2
+            });
+            bevelTileGeo.center();
+            const tileTransforms = [
+                { pos: [ 0.472, 0, 0], rot: [0,  Math.PI / 2, 0] }, // 0: +x R
+                { pos: [-0.472, 0, 0], rot: [0, -Math.PI / 2, 0] }, // 1: -x L
+                { pos: [0,  0.472, 0], rot: [-Math.PI / 2, 0, 0] }, // 2: +y U
+                { pos: [0, -0.472, 0], rot: [ Math.PI / 2, 0, 0] }, // 3: -y D
+                { pos: [0, 0,  0.472], rot: [0, 0, 0] },            // 4: +z F
+                { pos: [0, 0, -0.472], rot: [0, Math.PI, 0] }       // 5: -z B
+            ];
             const spacing = 1.0;
 
             for (let x = -1; x <= 1; x++) {
@@ -1216,10 +1333,25 @@
 
                         const mesh = new THREE.Mesh(boxGeo, mats);
                         mesh.position.set(x * spacing, y * spacing, z * spacing);
+                        const tileMeshes = new Array(6).fill(null);
+
+                        // เพิ่มแผ่นสี 3D นูนมน (Beveled Tiles) บนทุกด้านที่มีสีเพื่อความสมจริงแบบ Speedcube
+                        for (let fi = 0; fi < 6; fi++) {
+                            if (!faceColors[fi]) continue;
+                            const tf = tileTransforms[fi];
+                            const tMesh = new THREE.Mesh(bevelTileGeo, mats[fi]);
+                            tMesh.position.set(tf.pos[0], tf.pos[1], tf.pos[2]);
+                            tMesh.rotation.set(tf.rot[0], tf.rot[1], tf.rot[2]);
+                            tMesh.userData = { parentCubie: mesh, matIndex: fi };
+                            mesh.add(tMesh);
+                            tileMeshes[fi] = tMesh;
+                        }
+
                         mesh.userData = {
                             gx: x, gy: y, gz: z,
                             isCenter: isCenter,
-                            faceColors: faceColors
+                            faceColors: faceColors,
+                            tileMeshes: tileMeshes
                         };
 
                         cubeGroup.add(mesh);
@@ -1236,7 +1368,9 @@
                 for (let i = 0; i < 6; i++) {
                     if (fc[i]) {
                         const lbl = showLabels ? COLORS[fc[i]].label : '';
-                        c.material[i] = getStickerMaterial(fc[i], lbl).clone();
+                        const newM = getStickerMaterial(fc[i], lbl).clone();
+                        c.material[i] = newM;
+                        if (c.userData.tileMeshes && c.userData.tileMeshes[i]) c.userData.tileMeshes[i].material = newM;
                     }
                 }
             }
@@ -1245,14 +1379,43 @@
         /* =====================================================================
            3. กล้อง การปรับขนาดคงสัดส่วน 1:1 การซูม (+ / -) และโหมดเต็มจอ
            ===================================================================== */
+        function sphericalToQuat(theta, phi) {
+            const sinPhi = Math.sin(phi);
+            const pos = new THREE.Vector3(
+                sinPhi * Math.sin(theta),
+                Math.cos(phi),
+                sinPhi * Math.cos(theta)
+            );
+            const m = new THREE.Matrix4().lookAt(pos, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0));
+            return new THREE.Quaternion().setFromRotationMatrix(m);
+        }
+
+        function rotateCameraTrackball(dx, dy) {
+            if (!camQuat) camQuat = sphericalToQuat(camTheta, camPhi);
+            const speed = 0.0072;
+            _tmpAxisUp.set(0, 1, 0).applyQuaternion(camQuat).normalize();
+            _tmpAxisRight.set(1, 0, 0).applyQuaternion(camQuat).normalize();
+            _tmpQuatY.setFromAxisAngle(_tmpAxisUp, -dx * speed);
+            _tmpQuatX.setFromAxisAngle(_tmpAxisRight, -dy * speed);
+            camQuat.premultiply(_tmpQuatY);
+            camQuat.premultiply(_tmpQuatX);
+            camQuat.normalize();
+            updateCameraPosition();
+        }
+
+        function setTargetCameraAngles(theta, phi) {
+            targetCamTheta = theta;
+            targetCamPhi = phi;
+            targetCamQuat = sphericalToQuat(theta, phi);
+            orbitVelX = 0;
+            orbitVelY = 0;
+        }
+
         function updateCameraPosition() {
             if (!camera) return;
-            const sinPhi = Math.sin(camPhi);
-            camera.position.set(
-                camRadius * sinPhi * Math.sin(camTheta),
-                camRadius * Math.cos(camPhi),
-                camRadius * sinPhi * Math.cos(camTheta)
-            );
+            if (!camQuat) camQuat = sphericalToQuat(camTheta, camPhi);
+            camera.position.set(0, 0, camRadius).applyQuaternion(camQuat);
+            camera.up.set(0, 1, 0).applyQuaternion(camQuat);
             camera.lookAt(0, 0, 0);
         }
 
@@ -1286,8 +1449,7 @@
         }
 
         function resetCamera() {
-            targetCamTheta = Math.PI / 4;
-            targetCamPhi = Math.PI / 3;
+            setTargetCameraAngles(Math.PI / 4, Math.PI / 3);
             resetZoom3D();
         }
 
@@ -1322,8 +1484,7 @@
             };
             const p = presets[face];
             if (!p) return;
-            targetCamTheta = p.theta;
-            targetCamPhi = p.phi;
+            setTargetCameraAngles(p.theta, p.phi);
         }
 
         function toggleFullscreen3D() {
@@ -1402,16 +1563,21 @@
 
             const raycastCube = (clientX, clientY) => {
                 raycaster.setFromCamera(getNDC(clientX, clientY), camera);
-                const hits = raycaster.intersectObjects(cubies, false);
+                const hits = raycaster.intersectObjects(cubies, true);
                 if (hits.length === 0) return null;
                 const hit = hits[0];
-                const worldNormal = hit.face.normal.clone()
-                    .transformDirection(hit.object.matrixWorld);
+                const isTile = Boolean(hit.object.userData && hit.object.userData.parentCubie);
+                const cubie = isTile ? hit.object.userData.parentCubie : hit.object;
+                const matIndex = isTile ? hit.object.userData.matIndex : hit.face.materialIndex;
+                cubie.updateMatrixWorld(true);
+                const worldNormal = isTile
+                    ? MAT_INDEX_TO_NORMAL[matIndex].clone().transformDirection(cubie.matrixWorld)
+                    : hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
                 return {
-                    cubie: hit.object,
+                    cubie: cubie,
                     point: hit.point.clone(),
                     worldNormal: snapToCardinal(worldNormal),
-                    matIndex: hit.face.materialIndex
+                    matIndex: matIndex
                 };
             };
 
@@ -1451,9 +1617,10 @@
                 }
 
                 if (dragMode === 'orbit') {
-                    camTheta -= dx * 0.0085;
-                    camPhi = Math.max(0.12, Math.min(Math.PI - 0.12, camPhi - dy * 0.0085));
-                    updateCameraPosition();
+                    targetCamQuat = null;
+                    rotateCameraTrackball(dx, dy);
+                    orbitVelX = dx * 0.55;
+                    orbitVelY = dy * 0.55;
                     return;
                 }
 
@@ -1525,49 +1692,93 @@
                 dragMode = 'none';
                 hitInfo = null;
             };
-            // เมาส์ (preventDefault ป้องกันการเลื่อนโฟกัสหรือคลุมข้อความขณะปัดหมุนลูกบาศก์)
+            let twoFingerActive = false;
+            let twoFingerLastX = 0, twoFingerLastY = 0;
+
+            // เมาส์: คลิกซ้ายปัดแถว | คลิกขวาหรือ Shift+คลิกซ้าย หมุนดูรอบลูก 360° เหมือนจับจริง
+            el.addEventListener('contextmenu', e => e.preventDefault());
             el.addEventListener('mousedown', e => {
-                if (e.button !== 0) return;
                 e.preventDefault();
+                if (e.button === 2 || e.shiftKey) {
+                    ensureAudio();
+                    targetCamQuat = null;
+                    orbitVelX = 0; orbitVelY = 0;
+                    pointerActive = true;
+                    dragMode = 'orbit';
+                    startX = lastX = e.clientX;
+                    startY = lastY = e.clientY;
+                    return;
+                }
+                if (e.button !== 0) return;
+                orbitVelX = 0; orbitVelY = 0;
                 onStart(e.clientX, e.clientY);
             });
             window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
             window.addEventListener('mouseup', onEnd);
 
-            // สัมผัส (1 นิ้วปัด/หมุน, 2 นิ้วถ่างซูม)
+            // สัมผัส: 1 นิ้วปัดหมุนแถว | 2 นิ้วลากหมุนดูรอบลูก 360° (หน้า-หลัง-ข้าง-บน-ล่าง) + ถ่างซูมพร้อมกัน!
             el.addEventListener('touchstart', e => {
                 if (e.touches.length === 2) {
                     pointerActive = false;
+                    dragMode = 'none';
+                    twoFingerActive = true;
+                    targetCamQuat = null;
+                    orbitVelX = 0; orbitVelY = 0;
                     const t1 = e.touches[0], t2 = e.touches[1];
+                    twoFingerLastX = (t1.clientX + t2.clientX) * 0.5;
+                    twoFingerLastY = (t1.clientY + t2.clientY) * 0.5;
                     pinchStartDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
                     pinchStartZoom = targetZoomScale;
                     e.preventDefault();
                     return;
                 }
-                if (e.touches.length === 1) {
+                if (e.touches.length === 1 && !twoFingerActive) {
                     e.preventDefault();
+                    orbitVelX = 0; orbitVelY = 0;
                     onStart(e.touches[0].clientX, e.touches[0].clientY);
                 }
             }, { passive: false });
 
             el.addEventListener('touchmove', e => {
-                if (e.touches.length === 2 && pinchStartDist > 10) {
+                if (e.touches.length === 2) {
                     const t1 = e.touches[0], t2 = e.touches[1];
-                    const curDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-                    const scaleFactor = curDist / pinchStartDist;
-                    targetZoomScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, +(pinchStartZoom * scaleFactor).toFixed(2)));
-                    updateZoomUI();
+                    const midX = (t1.clientX + t2.clientX) * 0.5;
+                    const midY = (t1.clientY + t2.clientY) * 0.5;
+                    const dmx = midX - twoFingerLastX;
+                    const dmy = midY - twoFingerLastY;
+                    twoFingerLastX = midX;
+                    twoFingerLastY = midY;
+
+                    // สองนิ้วหมุนดูรอบลูกบาศก์ 360° อย่างอิสระสมจริง
+                    if (Math.hypot(dmx, dmy) > 0.3) {
+                        rotateCameraTrackball(dmx * 1.15, dmy * 1.15);
+                        orbitVelX = dmx * 0.65;
+                        orbitVelY = dmy * 0.65;
+                    }
+
+                    // ถ่าง/หุบสองนิ้วเพื่อซูมเข้า-ออก (เริ่มซูมเมื่อระยะห่างเปลี่ยนชัดเพื่อไม่ให้รบกวนการหมุน)
+                    if (pinchStartDist > 12) {
+                        const curDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+                        if (Math.abs(curDist - pinchStartDist) > 10) {
+                            const scaleFactor = curDist / pinchStartDist;
+                            targetZoomScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, +(pinchStartZoom * scaleFactor).toFixed(2)));
+                            updateZoomUI();
+                        }
+                    }
                     e.preventDefault();
                     return;
                 }
-                if (e.touches.length === 1) {
+                if (e.touches.length === 1 && !twoFingerActive) {
                     e.preventDefault();
                     onMove(e.touches[0].clientX, e.touches[0].clientY);
                 }
             }, { passive: false });
 
             el.addEventListener('touchend', e => {
-                if (e.touches.length < 2) pinchStartDist = 0;
+                if (e.touches.length < 2) {
+                    pinchStartDist = 0;
+                    if (e.touches.length === 0) twoFingerActive = false;
+                }
                 onEnd();
             });
             el.addEventListener('touchcancel', onEnd);
@@ -1885,6 +2096,7 @@
 
                     updateCountersUI();
                     updateGrandmasterRoadmapUI();
+                    updateBeginnerRoadmapUI();
                 }
             });
         }
@@ -1894,6 +2106,7 @@
             if (isAutoSolving) stopAutoSolve();
             if (activeDrill) exitDrillMode(true);
             clearGrandmasterPlan();
+            clearBeginnerPlan();
             clearHintHighlight();
 
             // รีเซ็ตก่อนสุ่มใหม่เพื่อให้จำนวนขั้นแม่นยำ
@@ -2088,6 +2301,7 @@
                         if (solutionStages.length > 0) solutionStages.pop();
                         updateCountersUI();
                         updateGrandmasterRoadmapUI();
+                    updateBeginnerRoadmapUI();
 
                         if (isCubeSolved() || solutionStack.length === 0) {
                             const elapsedSec = ((performance.now() - autoScheduleStartTime) / 1000).toFixed(1);
@@ -2280,6 +2494,7 @@
                     }
                     updateCountersUI();
                     updateGrandmasterRoadmapUI();
+                    updateBeginnerRoadmapUI();
                     if (!isCubeSolved() && solutionStack.length > 0 && !activeDrill) {
                         highlightHint(solutionStack[solutionStack.length - 1]);
                     }
@@ -2292,6 +2507,7 @@
             if (isAutoSolving) stopAutoSolve();
             if (activeDrill) exitDrillMode(true);
             clearGrandmasterPlan();
+            clearBeginnerPlan();
             clearHintHighlight();
             clearErrorCornerHighlights();
             buildRubiksCube();
@@ -2313,6 +2529,7 @@
             if (isAnimating) return;
             if (isAutoSolving) stopAutoSolve();
             clearGrandmasterPlan();
+            clearBeginnerPlan();
             clearHintHighlight();
             clearErrorCornerHighlights();
             buildRubiksCube();
@@ -2418,7 +2635,9 @@
             }
 
             cubie.userData.faceColors[matIndex] = colorKey;
-            cubie.material[matIndex] = getStickerMaterial(colorKey, '').clone();
+            const newM = getStickerMaterial(colorKey, '').clone();
+            cubie.material[matIndex] = newM;
+            if (cubie.userData.tileMeshes && cubie.userData.tileMeshes[matIndex]) cubie.userData.tileMeshes[matIndex].material = newM;
             playPaintSound();
             updatePaintCountsUI();
             updateLiveCornerStatusPill();
@@ -2664,7 +2883,9 @@
 
             cubie.userData.faceColors[bestMatIdx] = colorKey;
             const lbl = (cubie.userData.isCenter && showLabels) ? COLORS[colorKey].label : '';
-            cubie.material[bestMatIdx] = getStickerMaterial(colorKey, lbl).clone();
+            const newM = getStickerMaterial(colorKey, lbl).clone();
+            cubie.material[bestMatIdx] = newM;
+            if (cubie.userData.tileMeshes && cubie.userData.tileMeshes[bestMatIdx]) cubie.userData.tileMeshes[bestMatIdx].material = newM;
         }
 
         function openCameraScanner() {
@@ -3613,8 +3834,7 @@
 
             isPaintMode = false;
             clearGrandmasterPlan();
-            solutionStack = result.steps.map(s => s.move).reverse();
-            solutionStages = result.steps.map(s => s.stage).reverse();
+            activateBeginnerPlan(result.steps);
             userHistory = [];
             moveCount = 0;
             hasScrambled = true;
@@ -4193,6 +4413,7 @@
 
             isPaintMode = false;
             clearGrandmasterPlan();
+            clearBeginnerPlan();
             solutionStack = pro.bestMoves.slice().reverse();
             solutionStages = pro.bestMoves.map((_, idx) => `⚡ เซียนขั้นที่ ${idx + 1}/${pro.bestMoves.length}`).reverse();
             userHistory = [];
@@ -4245,6 +4466,7 @@
                 return;
             }
             clearGrandmasterPlan();
+            clearBeginnerPlan();
             solutionStack = pro.bestMoves.slice().reverse();
             solutionStages = pro.bestMoves.map((_, idx) => `⚡ เซียนขั้นที่ ${idx + 1}/${pro.bestMoves.length}`).reverse();
             hasScrambled = true;
@@ -5031,6 +5253,7 @@
         function toggleGMRoadmapExpanded() {
             gmRoadmapExpanded = !gmRoadmapExpanded;
             updateGrandmasterRoadmapUI();
+                    updateBeginnerRoadmapUI();
         }
 
         function updateGrandmasterRoadmapUI() {
@@ -5056,6 +5279,7 @@
             // ถ้าผู้เล่นเปลี่ยนแผนไปจนไม่เหลือส่วนที่ตรงกับแผนเหนือเซียน (และยังไม่เสร็จ) ให้ซ่อนการ์ด
             if (solutionStack.length > 0 && matchedTail === 0) {
                 clearGrandmasterPlan();
+            clearBeginnerPlan();
                 return;
             }
 
@@ -5242,6 +5466,7 @@
                 hasScrambled = true;
                 updateCountersUI();
                 updateGrandmasterRoadmapUI();
+                    updateBeginnerRoadmapUI();
 
                 switchTab('practice');
                 playSuccessSound();
@@ -5311,6 +5536,7 @@
                 hasScrambled = true;
                 updateCountersUI();
                 updateGrandmasterRoadmapUI();
+                    updateBeginnerRoadmapUI();
                 playSuccessSound();
 
                 const firstStep = grandmasterPlan.steps[0];
@@ -5423,6 +5649,7 @@
         function celebrateWin(message) {
             clearHintHighlight();
             updateGrandmasterRoadmapUI();
+                    updateBeginnerRoadmapUI();
             playSuccessSound();
             setTutorMessage('เก่งมากๆ เลย!! 🏆✨', message, '🥳', 'สำเร็จแล้ว!');
 
@@ -5445,28 +5672,45 @@
             requestAnimationFrame(animate);
             if (!renderer || !scene || !camera) return;
 
-            // เคลื่อนกล้องแบบนุ่มนวลเมื่อกดรีเซ็ตมุมมองหรือเล็งตรงหน้าทั้ง 6 ด้าน
-            if (targetCamTheta !== null && targetCamPhi !== null) {
-                let dTheta = targetCamTheta - camTheta;
-                while (dTheta > Math.PI) dTheta -= Math.PI * 2;
-                while (dTheta < -Math.PI) dTheta += Math.PI * 2;
-                const dPhi = targetCamPhi - camPhi;
+            // คำนวณ Delta-Time เพื่อความลื่นไหลคงที่ทั้งจอ 60Hz / 90Hz / 120Hz (120 FPS)
+            const dt = lastFrameTime ? Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000)) : 1 / 120;
+            lastFrameTime = now;
 
-                if (Math.abs(dTheta) < 0.005 && Math.abs(dPhi) < 0.005) {
-                    camTheta = targetCamTheta;
-                    camPhi = targetCamPhi;
+            // วัดและอัปเดตป้าย FPS แบบเรียลไทม์ทุก 0.6 วินาที
+            fpsFrames++;
+            if (now - fpsLastReport >= 600) {
+                const fps = Math.round((fpsFrames * 1000) / (now - fpsLastReport));
+                const fpsEl = document.getElementById('fps-badge');
+                if (fpsEl) fpsEl.textContent = `⚡ ${Math.min(240, Math.max(30, fps))} FPS`;
+                fpsFrames = 0;
+                fpsLastReport = now;
+            }
+
+            const smoothAlpha = 1 - Math.exp(-11.5 * dt);
+
+            // เคลื่อนกล้อง Quaternion แบบนุ่มนวล 120fps เมื่อกดส่องด้านหรือส่องมุม
+            if (targetCamQuat && camQuat) {
+                if (camQuat.angleTo(targetCamQuat) < 0.004) {
+                    camQuat.copy(targetCamQuat);
+                    targetCamQuat = null;
                     targetCamTheta = null;
                     targetCamPhi = null;
                 } else {
-                    camTheta += dTheta * 0.16;
-                    camPhi += dPhi * 0.16;
+                    camQuat.slerp(targetCamQuat, smoothAlpha);
                 }
                 updateCameraPosition();
+            } else if (Math.abs(orbitVelX) > 0.05 || Math.abs(orbitVelY) > 0.05) {
+                // แรงเฉื่อยการหมุน 360° แบบฟิสิกส์สมจริงเมื่อปล่อยสองนิ้ว
+                const frameScale = dt * 60;
+                rotateCameraTrackball(orbitVelX * frameScale, orbitVelY * frameScale);
+                const decay = Math.exp(-7.5 * dt);
+                orbitVelX *= decay;
+                orbitVelY *= decay;
             }
 
-            // ซูมเข้า-ออกแบบนุ่มนวล (+ / -) โดยคงสัดส่วนลูกบาศก์ 1:1
-            if (Math.abs(targetZoomScale - zoomScale) > 0.002) {
-                zoomScale += (targetZoomScale - zoomScale) * 0.18;
+            // ซูมเข้า-ออกแบบนุ่มนวล 120fps (+ / -) โดยคงสัดส่วนลูกบาศก์ 1:1
+            if (Math.abs(targetZoomScale - zoomScale) > 0.0015) {
+                zoomScale += (targetZoomScale - zoomScale) * (1 - Math.exp(-12.5 * dt));
                 camRadius = baseFitRadius / zoomScale;
                 updateCameraPosition();
             } else if (zoomScale !== targetZoomScale) {
@@ -5611,8 +5855,7 @@
         function focusCorner3D(slotIdx) {
             const meta = CORNER_META_TH[slotIdx];
             if (!meta) return;
-            targetCamTheta = meta.camTheta;
-            targetCamPhi = meta.camPhi;
+            setTargetCameraAngles(meta.camTheta, meta.camPhi);
             highlightErrorCorners3D([slotIdx]);
             playPaintSound();
         }
@@ -6042,6 +6285,193 @@
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js').catch(() => {});
             });
+        }
+
+
+        /* =====================================================================
+           15. โหมดพื้นฐาน Step 1–7 (MoYu Beginner's Method Roadmap + อธิบายเข้าใจง่าย)
+           ===================================================================== */
+        const BEGINNER_STEP_META = {
+            1: {
+                title: 'STEP 1: สร้างกากบาทสีขาว (Make a cross)',
+                tip: 'จัดชิ้นขอบสีขาวทั้ง 4 ชิ้นให้ตรงกับสีจุดกึ่งกลางของแต่ละด้าน',
+                alg: 'จัดขอบขาวตรงจุดกลาง (ไม่มีสูตรตายตัว ดูลูกศรสีทอง 3D)'
+            },
+            2: {
+                title: 'STEP 2: เก็บมุมชั้นแรกให้ขาวเต็มหน้า (Solve first corners)',
+                tip: 'เก็บมุมที่มีสีขาวทั้ง 4 มุมให้ครบชั้นแรก สีข้างต้องเรียงตรงกัน',
+                alg: "สูตรเก็บมุม: R' D' R  หรือ  F D F'"
+            },
+            3: {
+                title: 'STEP 3: เก็บขอบแถวกลาง (Solve middle layer edges)',
+                tip: 'เลื่อนชิ้นขอบแถวกลางเข้าช่องซ้ายหรือขวาโดยไม่ให้หน้าสีขาวพัง',
+                alg: "MoYu Alg: F U F U F U' F' U' F' / R' U' R' U' R' U R U R"
+            },
+            4: {
+                title: 'STEP 4: สร้างกากบาทสีเหลือง (Make a cross on yellow)',
+                tip: 'ทำสูตรซ้ำ 1–3 รอบจนหน้าสีเหลืองเรียงเป็นรูปเครื่องหมายบวก (+)',
+                alg: "MoYu Alg: F R U R' U' F'"
+            },
+            5: {
+                title: 'STEP 5: ทำหน้าสีเหลืองให้เต็ม (Solve the yellow face)',
+                tip: 'ใช้สูตรปลาตะเพียน (Sune / Anti-Sune) จนหน้าสีเหลืองเต็มทั้ง 9 ช่อง',
+                alg: "MoYu Alg 1: R' U' R U' R' U2 R  |  Alg 2: R U R' U R U2 R'"
+            },
+            6: {
+                title: 'STEP 6: จัดมุมชั้นสุดท้ายให้ตรงสี (Position last corners)',
+                tip: 'จับคู่มุมสีเดียวกันไว้ด้านหลัง แล้วใช้สูตรสลับมุมให้ครบ 4 ด้าน',
+                alg: "MoYu Alg 1: R2 F2 R' B' R F2 R' B R'  |  Alg 2: R B' R F2 R' B R F2 R2"
+            },
+            7: {
+                title: 'STEP 7: จัดขอบชั้นสุดท้ายจบเกม! (Position last edges)',
+                tip: 'ขั้นสุดท้าย! หมุนสูตรสลับขอบ 3 ด้านให้รูบิคสมบูรณ์ครบทั้ง 6 หน้า',
+                alg: "MoYu Alg 1: R U' R U R U R U' R' U' R2  |  Alg 2: L' U L' U' L' U' L' U L U L2"
+            }
+        };
+
+        function parseStepNumFromStage(stageStr) {
+            const m = String(stageStr || '').match(/(\d)\s*\/\s*7/);
+            return m ? Math.max(1, Math.min(7, parseInt(m[1], 10))) : 1;
+        }
+
+        function activateBeginnerPlan(steps) {
+            clearGrandmasterPlan();
+            beginnerPlan = {
+                total: steps.length,
+                steps: steps.map((st, idx) => ({
+                    index: idx,
+                    move: st.move,
+                    stage: st.stage,
+                    stepNum: parseStepNumFromStage(st.stage)
+                }))
+            };
+            solutionStack = steps.map(s => s.move).reverse();
+            solutionStages = steps.map(s => s.stage).reverse();
+            updateBeginnerRoadmapUI();
+        }
+
+        function clearBeginnerPlan() {
+            beginnerPlan = null;
+            const card = document.getElementById('beginner-roadmap-card');
+            if (card) card.classList.add('hidden');
+        }
+
+        function toggleBeginnerGuideModal() {
+            const box = document.getElementById('beg-cheatsheet');
+            if (!box) return;
+            if (box.classList.contains('hidden')) {
+                box.classList.remove('hidden');
+                box.classList.add('flex');
+            } else {
+                box.classList.add('hidden');
+                box.classList.remove('flex');
+            }
+        }
+
+        function updateBeginnerRoadmapUI() {
+            const card = document.getElementById('beginner-roadmap-card');
+            if (!card) return;
+            if (!beginnerPlan || !beginnerPlan.steps || beginnerPlan.steps.length === 0) {
+                card.classList.add('hidden');
+                return;
+            }
+
+            const total = beginnerPlan.total;
+            let matchedTail = 0;
+            const maxCheck = Math.min(solutionStack.length, total);
+            for (let k = 0; k < maxCheck; k++) {
+                if (solutionStack[k] === beginnerPlan.steps[total - 1 - k].move) matchedTail++;
+                else break;
+            }
+
+            if (solutionStack.length > 0 && matchedTail === 0) {
+                clearBeginnerPlan();
+                return;
+            }
+
+            card.classList.remove('hidden');
+            const doneCount = total - matchedTail;
+            const curItem = beginnerPlan.steps[Math.min(doneCount, total - 1)];
+            const curStepNum = doneCount >= total ? 7 : curItem.stepNum;
+            const meta = BEGINNER_STEP_META[curStepNum] || BEGINNER_STEP_META[1];
+
+            const badge = document.getElementById('beg-step-badge');
+            const titleEl = document.getElementById('beg-cur-title');
+            const tipEl = document.getElementById('beg-cur-tip');
+            const algEl = document.getElementById('beg-cur-alg');
+
+            if (badge) {
+                badge.textContent = doneCount >= total ? '🏆 จบครบ 7 ขั้น!' : `STEP ${curStepNum} / 7 • เหลือ ${solutionStack.length} ท่า`;
+            }
+            if (titleEl) titleEl.textContent = meta.title;
+            if (tipEl) tipEl.textContent = meta.tip;
+            if (algEl) {
+                algEl.textContent = meta.alg;
+                algEl.classList.remove('hidden');
+            }
+
+            document.querySelectorAll('#beg-stepper-bar .beg-pill').forEach(el => {
+                const n = parseInt(el.getAttribute('data-bstep'), 10);
+                if (doneCount >= total || n < curStepNum) {
+                    el.className = 'beg-pill text-center py-1 rounded-lg text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300';
+                    el.textContent = `✓${n}`;
+                } else if (n === curStepNum) {
+                    el.className = 'beg-pill text-center py-1 rounded-lg text-[10px] font-extrabold bg-emerald-600 text-white shadow-sm';
+                    el.textContent = `S${n}`;
+                } else {
+                    el.className = 'beg-pill text-center py-1 rounded-lg text-[10px] font-extrabold bg-white text-slate-400 border border-slate-200';
+                    el.textContent = `${n}`;
+                }
+            });
+        }
+
+        function startBeginnerStep1to7Mode() {
+            if (isAnimating) return;
+            if (isAutoSolving) stopAutoSolve();
+            if (activeDrill && activeDrill.type === 'sequence') exitDrillMode(true);
+
+            if (isCubeSolved()) {
+                setTutorMessage(
+                    'รูบิคสมบูรณ์แล้วจ้า! 📘',
+                    'ลองกดปุ่ม <b>สุ่มสี (ง่าย/กลาง/ยาก)</b> ด้านบนก่อน แล้วกด <b>"📘 โหมดพื้นฐาน Step 1–7"</b> เพื่อให้พี่บอทสอนแก้ทีละขั้นได้เลย!',
+                    '📘', 'พร้อมสอน'
+                );
+                return;
+            }
+
+            const vCube = readVirtualCubeFrom3D();
+            const result = runLBLSolver(vCube);
+            if (!result.solved || result.steps.length === 0) {
+                runCornerDiagnosticUI(true);
+                setTutorMessage(
+                    'ตรวจพบสีหรือมุมผิดปกติ 🚨',
+                    'ระบบเปิดแผงตรวจจับมุมที่ผิดและไฮไลต์บน 3D ให้แล้ว แก้จุดที่ผิดก่อนแล้วกด Step 1–7 ใหม่ได้เลยจ้า!',
+                    '🛡️', 'ตรวจมุมผิด'
+                );
+                return;
+            }
+
+            activateBeginnerPlan(result.steps);
+            hasScrambled = true;
+            updateCountersUI();
+            playSuccessSound();
+
+            const first = result.steps[0];
+            const firstStepNum = parseStepNumFromStage(first.stage);
+            highlightHint(first.move);
+
+            // หันกล้องให้เห็นด้านที่กำลังแก้ชัดๆ (Step 1-2 มองด้านขาวบน, Step 4-7 เอียงดูด้านเหลืองชัดขึ้น)
+            if (firstStepNum >= 4) {
+                setTargetCameraAngles(Math.PI * 0.25, Math.PI * 0.65);
+            } else {
+                setTargetCameraAngles(Math.PI * 0.25, Math.PI * 0.33);
+            }
+
+            setTutorMessage(
+                `📘 เริ่มโหมดพื้นฐาน Step ${firstStepNum}/7 (${result.steps.length} ท่า)`,
+                `<b>${BEGINNER_STEP_META[firstStepNum].title}</b> • ปัดตามลูกศรสีทอง (<b>${first.move}</b>): ${MOVE_DEFS[first.move].desc}`,
+                '📘', `STEP ${firstStepNum} / 7`
+            );
         }
 
         // เริ่มต้นทำงานทั้งหมดหลังหน้าเว็บโหลดสมบูรณ์

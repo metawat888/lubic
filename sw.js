@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rubik-3d-pro-v1.0.0';
+const CACHE_NAME = 'rubik-3d-pro-v2.0.0';
 const CORE_ASSETS = [
   './',
   './index.html',
