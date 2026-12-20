@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rubik-3d-pro-v2.0.0';
+const CACHE_NAME = 'rubik-3d-pro-v2.1.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -26,6 +26,25 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const isHTML = event.request.mode === 'navigate' || event.request.url.endsWith('.html');
+
+  // Network-First สำหรับหน้า HTML เพื่อให้อัปเดตเวอร์ชันใหม่แสดงผลทันที ไม่ค้างแคชเก่า
+  if (isHTML) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  // Stale-While-Revalidate สำหรับรูปไอคอนและไฟล์ประกอบ
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)

@@ -220,7 +220,7 @@
                             รูบิค 3D ฝึกแก้สำหรับเด็ก
                         </h1>
                         <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[10px] font-extrabold tracking-wide shadow-sm">
-                            PRO
+                            PRO v2.0
                         </span>
                     </div>
                     <p class="text-xs text-slate-500">ปัดหมุนตรงบนลูกบาศก์ 3D ได้ทุกแถว (รวมแถวกลาง) พร้อมโหมดเซียน!</p>
@@ -267,7 +267,7 @@
                             👆 1 นิ้วปัดแถว • ✌️ 2 นิ้วหมุนดูรอบลูก 360°
                         </span>
                         <span id="fps-badge" title="อัตราเฟรมเรตการแสดงผล 3D แบบเรียลไทม์ (รองรับ 120Hz)"
-                            class="hidden sm:inline-flex items-center gap-1 bg-slate-900/80 backdrop-blur text-emerald-300 px-2.5 py-1 rounded-2xl text-[10px] font-extrabold tracking-wide shadow-sm tabular-nums">
+                            class="inline-flex items-center gap-1 bg-slate-900/85 backdrop-blur text-emerald-300 px-2.5 py-1 rounded-2xl text-[10px] font-extrabold tracking-wide shadow-sm tabular-nums">
                             ⚡ 120 FPS
                         </span>
                     </div>
@@ -1097,6 +1097,47 @@
         /* =====================================================================
            2. ระบบแคชพื้นผิวสติกเกอร์และสร้างโมเดลรูบิค 3D (60fps + ไม่จอดำ)
            ===================================================================== */
+        let pbrTileMatCache = {};
+        let centerLabelTexCache = {};
+
+        function getPBRTileMaterial(colorKey) {
+            if (pbrTileMatCache[colorKey]) return pbrTileMatCache[colorKey];
+            const cfg = COLORS[colorKey] || COLORS.X;
+            // ผิว Speedcube ซาตินแมตต์แท้ (Color-True: ไม่มีเงาสะท้อนขาวหลอกตา แยกสีชัดเจนทุกมุม)
+            const mat = new THREE.MeshStandardMaterial({
+                color: new THREE.Color(cfg.hex),
+                roughness: 0.46,
+                metalness: 0.03,
+                emissive: new THREE.Color(0x000000),
+                emissiveIntensity: 0
+            });
+            pbrTileMatCache[colorKey] = mat;
+            return mat;
+        }
+
+        function getCenterLabelMaterial(colorKey, labelChar) {
+            const key = `${colorKey}_${labelChar}`;
+            if (centerLabelTexCache[key]) return centerLabelTexCache[key];
+            const cfg = COLORS[colorKey] || COLORS.X;
+            const c = document.createElement('canvas');
+            c.width = 128;
+            c.height = 128;
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, 128, 128);
+            if (labelChar) {
+                ctx.fillStyle = cfg.text;
+                ctx.font = '700 72px Fredoka, Kanit, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(labelChar, 64, 68);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.anisotropy = 4;
+            const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+            centerLabelTexCache[key] = mat;
+            return mat;
+        }
+
         function getStickerMaterial(colorKey, centerLabel = '') {
             const cacheKey = `${colorKey}_${centerLabel}`;
             if (stickerMaterialsCache[cacheKey]) return stickerMaterialsCache[cacheKey];
@@ -1243,7 +1284,7 @@
             scene.add(errorCornerGroup);
 
             // แคชวัสดุและเรขาคณิตที่ใช้ซ้ำ
-            blackBodyMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+            blackBodyMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.72, metalness: 0.05 });
             arrowShaftGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.72, 12);
             arrowHeadGeo = new THREE.ConeGeometry(0.20, 0.36, 14);
             arrowMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
@@ -1324,34 +1365,45 @@
                         ];
 
                         const isCenter = (Math.abs(x) + Math.abs(y) + Math.abs(z)) === 1;
-                        const mats = faceColors.map(col => {
-                            if (!col) return blackBodyMat;
-                            const lbl = (isCenter && showLabels) ? COLORS[col].label : '';
-                            // clone material สำหรับแต่ละ cubie เผื่อไฮไลต์หรือเปลี่ยนสีเฉพาะจุดได้ไม่กระทบชิ้นอื่น
-                            return getStickerMaterial(col, lbl).clone();
-                        });
+                        // ตัวเรือนพลาสติก ABS สีดำเข้มด้านใน (ลดช่องว่างเวลาบิดแถว) + แผ่นสี 3D นูนมนแยกชิ้นสมจริง
+                        const bodyMats = [blackBodyMat, blackBodyMat, blackBodyMat, blackBodyMat, blackBodyMat, blackBodyMat];
+                        const tileMats = faceColors.map(col => col ? getPBRTileMaterial(col).clone() : blackBodyMat);
 
-                        const mesh = new THREE.Mesh(boxGeo, mats);
+                        const mesh = new THREE.Mesh(boxGeo, tileMats);
                         mesh.position.set(x * spacing, y * spacing, z * spacing);
                         const tileMeshes = new Array(6).fill(null);
+                        const labelMeshes = new Array(6).fill(null);
+                        const labelGeo = new THREE.PlaneGeometry(0.56, 0.56);
 
-                        // เพิ่มแผ่นสี 3D นูนมน (Beveled Tiles) บนทุกด้านที่มีสีเพื่อความสมจริงแบบ Speedcube
+                        // เพิ่มแผ่นสี 3D นูนมน (Beveled Speedcube Tiles) + ป้ายตัวอักษรเฉพาะจุดกลาง
                         for (let fi = 0; fi < 6; fi++) {
                             if (!faceColors[fi]) continue;
                             const tf = tileTransforms[fi];
-                            const tMesh = new THREE.Mesh(bevelTileGeo, mats[fi]);
+                            const tMesh = new THREE.Mesh(bevelTileGeo, tileMats[fi]);
                             tMesh.position.set(tf.pos[0], tf.pos[1], tf.pos[2]);
                             tMesh.rotation.set(tf.rot[0], tf.rot[1], tf.rot[2]);
                             tMesh.userData = { parentCubie: mesh, matIndex: fi };
                             mesh.add(tMesh);
                             tileMeshes[fi] = tMesh;
+
+                            if (isCenter) {
+                                const lbl = showLabels ? COLORS[faceColors[fi]].label : '';
+                                const lMesh = new THREE.Mesh(labelGeo, getCenterLabelMaterial(faceColors[fi], lbl));
+                                lMesh.position.set(0, 0, 0.032);
+                                tMesh.add(lMesh);
+                                labelMeshes[fi] = lMesh;
+                            }
                         }
 
+                        // ตัวเรือนหลักใช้สีดำ ABS ล้วน เพื่อให้ขอบร่องระหว่างชิ้นดูคมชัดสมจริงเหมือน MoYu Speedcube
+                        mesh.material = bodyMats;
                         mesh.userData = {
                             gx: x, gy: y, gz: z,
                             isCenter: isCenter,
                             faceColors: faceColors,
-                            tileMeshes: tileMeshes
+                            tileMeshes: tileMeshes,
+                            tileMats: tileMats,
+                            labelMeshes: labelMeshes
                         };
 
                         cubeGroup.add(mesh);
@@ -1366,11 +1418,9 @@
                 if (!c.userData.isCenter) continue;
                 const fc = c.userData.faceColors;
                 for (let i = 0; i < 6; i++) {
-                    if (fc[i]) {
+                    if (fc[i] && c.userData.labelMeshes && c.userData.labelMeshes[i]) {
                         const lbl = showLabels ? COLORS[fc[i]].label : '';
-                        const newM = getStickerMaterial(fc[i], lbl).clone();
-                        c.material[i] = newM;
-                        if (c.userData.tileMeshes && c.userData.tileMeshes[i]) c.userData.tileMeshes[i].material = newM;
+                        c.userData.labelMeshes[i].material = getCenterLabelMaterial(fc[i], lbl);
                     }
                 }
             }
@@ -1878,7 +1928,7 @@
                 hintArrowGroup.remove(hintArrowGroup.children[0]);
             }
             for (const c of cubies) {
-                for (const m of c.material) {
+                for (const m of (c.userData.tileMats || c.material)) {
                     if (m && m.emissive) {
                         m.emissive.setHex(0x000000);
                         m.emissiveIntensity = 0;
@@ -2635,8 +2685,8 @@
             }
 
             cubie.userData.faceColors[matIndex] = colorKey;
-            const newM = getStickerMaterial(colorKey, '').clone();
-            cubie.material[matIndex] = newM;
+            const newM = getPBRTileMaterial(colorKey).clone();
+            if (cubie.userData.tileMats) cubie.userData.tileMats[matIndex] = newM;
             if (cubie.userData.tileMeshes && cubie.userData.tileMeshes[matIndex]) cubie.userData.tileMeshes[matIndex].material = newM;
             playPaintSound();
             updatePaintCountsUI();
@@ -2654,7 +2704,9 @@
                 for (let i = 0; i < 6; i++) {
                     if (fc[i]) {
                         fc[i] = 'X';
-                        c.material[i] = getStickerMaterial('X', '').clone();
+                        const newM = getPBRTileMaterial('X').clone();
+                        if (c.userData.tileMats) c.userData.tileMats[i] = newM;
+                        if (c.userData.tileMeshes && c.userData.tileMeshes[i]) c.userData.tileMeshes[i].material = newM;
                     }
                 }
             }
@@ -2882,10 +2934,13 @@
             if (bestMatIdx === -1) return;
 
             cubie.userData.faceColors[bestMatIdx] = colorKey;
-            const lbl = (cubie.userData.isCenter && showLabels) ? COLORS[colorKey].label : '';
-            const newM = getStickerMaterial(colorKey, lbl).clone();
-            cubie.material[bestMatIdx] = newM;
+            const newM = getPBRTileMaterial(colorKey).clone();
+            if (cubie.userData.tileMats) cubie.userData.tileMats[bestMatIdx] = newM;
             if (cubie.userData.tileMeshes && cubie.userData.tileMeshes[bestMatIdx]) cubie.userData.tileMeshes[bestMatIdx].material = newM;
+            if (cubie.userData.isCenter && cubie.userData.labelMeshes && cubie.userData.labelMeshes[bestMatIdx]) {
+                const lbl = showLabels ? COLORS[colorKey].label : '';
+                cubie.userData.labelMeshes[bestMatIdx].material = getCenterLabelMaterial(colorKey, lbl);
+            }
         }
 
         function openCameraScanner() {
@@ -5743,7 +5798,7 @@
                                     : def.axis === 'y' ? c.userData.gy
                                     : c.userData.gz;
                         if (coord === def.layer) {
-                            for (const m of c.material) {
+                            for (const m of (c.userData.tileMats || c.material)) {
                                 if (m && m.emissive && m !== blackBodyMat) {
                                     m.emissive.setHex(0xfde047);
                                     m.emissiveIntensity = glow;
@@ -5772,7 +5827,7 @@
                         if (!sl) continue;
                         const c = cubies.find(cb => cb.userData.gx === sl.x && cb.userData.gy === sl.y && cb.userData.gz === sl.z);
                         if (!c) continue;
-                        for (const m of c.material) {
+                        for (const m of (c.userData.tileMats || c.material)) {
                             if (m && m.emissive && m !== blackBodyMat) {
                                 m.emissive.setHex(0xef4444);
                                 m.emissiveIntensity = glow;
@@ -5810,7 +5865,7 @@
             }
             if (!activeHintMove && cubies && cubies.length > 0) {
                 for (const c of cubies) {
-                    for (const m of c.material) {
+                    for (const m of (c.userData.tileMats || c.material)) {
                         if (m && m.emissive) {
                             m.emissive.setHex(0x000000);
                             m.emissiveIntensity = 0;
