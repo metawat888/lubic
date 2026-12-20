@@ -220,7 +220,7 @@
                             รูบิค 3D ฝึกแก้สำหรับเด็ก
                         </h1>
                         <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[10px] font-extrabold tracking-wide shadow-sm">
-                            PRO v2.0
+                            PRO v2.2
                         </span>
                     </div>
                     <p class="text-xs text-slate-500">ปัดหมุนตรงบนลูกบาศก์ 3D ได้ทุกแถว (รวมแถวกลาง) พร้อมโหมดเซียน!</p>
@@ -1028,6 +1028,7 @@
         let targetCamQuat = null;
         let orbitVelX = 0;
         let orbitVelY = 0;
+        let orbitVelRoll = 0;
         let baseFitRadius = 7.2;
         let zoomScale = 1.0;
         let targetZoomScale = 1.0;
@@ -1042,8 +1043,10 @@
         let beginnerPlan = null;
         const _tmpAxisUp = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
         const _tmpAxisRight = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+        const _tmpAxisFwd = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
         const _tmpQuatY = typeof THREE !== 'undefined' ? new THREE.Quaternion() : null;
         const _tmpQuatX = typeof THREE !== 'undefined' ? new THREE.Quaternion() : null;
+        const _tmpQuatZ = typeof THREE !== 'undefined' ? new THREE.Quaternion() : null;
 
         // ระบบเสียง Tone.js (โหลดแบบปลอดภัยไม่ให้แอปค้าง)
         let synth = null;
@@ -1440,15 +1443,24 @@
             return new THREE.Quaternion().setFromRotationMatrix(m);
         }
 
-        function rotateCameraTrackball(dx, dy) {
+        function rotateCameraTrackball(dx, dy, dRoll = 0) {
             if (!camQuat) camQuat = sphericalToQuat(camTheta, camPhi);
-            const speed = 0.0072;
-            _tmpAxisUp.set(0, 1, 0).applyQuaternion(camQuat).normalize();
-            _tmpAxisRight.set(1, 0, 0).applyQuaternion(camQuat).normalize();
-            _tmpQuatY.setFromAxisAngle(_tmpAxisUp, -dx * speed);
-            _tmpQuatX.setFromAxisAngle(_tmpAxisRight, -dy * speed);
-            camQuat.premultiply(_tmpQuatY);
-            camQuat.premultiply(_tmpQuatX);
+            const minDim = Math.max(260, Math.min(lastCanvasW || 420, lastCanvasH || 420));
+            const speed = (Math.PI * 1.55) / minDim;
+
+            if (Math.abs(dx) > 0.0001 || Math.abs(dy) > 0.0001) {
+                _tmpAxisUp.set(0, 1, 0).applyQuaternion(camQuat).normalize();
+                _tmpAxisRight.set(1, 0, 0).applyQuaternion(camQuat).normalize();
+                _tmpQuatY.setFromAxisAngle(_tmpAxisUp, -dx * speed);
+                _tmpQuatX.setFromAxisAngle(_tmpAxisRight, -dy * speed);
+                camQuat.premultiply(_tmpQuatY);
+                camQuat.premultiply(_tmpQuatX);
+            }
+            if (Math.abs(dRoll) > 0.0001) {
+                _tmpAxisFwd.set(0, 0, 1).applyQuaternion(camQuat).normalize();
+                _tmpQuatZ.setFromAxisAngle(_tmpAxisFwd, dRoll);
+                camQuat.premultiply(_tmpQuatZ);
+            }
             camQuat.normalize();
             updateCameraPosition();
         }
@@ -1459,6 +1471,7 @@
             targetCamQuat = sphericalToQuat(theta, phi);
             orbitVelX = 0;
             orbitVelY = 0;
+            orbitVelRoll = 0;
         }
 
         function updateCameraPosition() {
@@ -1579,6 +1592,8 @@
             const raycaster = new THREE.Raycaster();
 
             let pointerActive = false;
+            let isTouchInput = false;
+            let touchStartMs = 0;
             let dragMode = 'none'; // 'orbit' | 'cube' | 'paint'
             let startX = 0, startY = 0;
             let lastX = 0, lastY = 0;
@@ -1675,8 +1690,9 @@
                 }
 
                 if (dragMode === 'cube' && !hasTriggeredCubeMove && !isAnimating && hitInfo) {
+                    if (isTouchInput && (performance.now() - touchStartMs) < 55) return;
                     const dist = Math.hypot(dxTotal, dyTotal);
-                    if (dist < 18) return;
+                    if (dist < (isTouchInput ? 24 : 18)) return;
 
                     // หาแกนสัมผัส 2 แกนบนหน้าลูกบาศก์ที่นิ้วแตะอยู่
                     const n = hitInfo.worldNormal;
@@ -1744,15 +1760,39 @@
             };
             let twoFingerActive = false;
             let twoFingerLastX = 0, twoFingerLastY = 0;
+            let twoFingerLastAngle = 0;
+            let pinchZoomEngaged = false;
+
+            const setTwoFingerVisualFeedback = (active) => {
+                const badge = document.getElementById('stage-mode-badge');
+                if (!badge || isPaintMode) return;
+                if (active) {
+                    badge.textContent = '✌️ กำลังหมุนรอบลูก 360° (ลาก + บิดสองนิ้ว)';
+                    badge.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+                    badge.classList.remove('bg-white/90', 'text-indigo-700', 'border-indigo-200');
+                } else {
+                    badge.textContent = '👆 1 นิ้วปัดแถว • ✌️ 2 นิ้วหมุนดูรอบลูก 360°';
+                    badge.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
+                    badge.classList.add('bg-white/90', 'text-indigo-700', 'border-indigo-200');
+                }
+            };
+
+            // ป้องกัน iOS Safari แย่งจับท่าทางสองนิ้ว (gesturestart/gesturechange)
+            const stageWrap = document.getElementById('stage-wrapper');
+            ['gesturestart', 'gesturechange', 'gestureend'].forEach(evtName => {
+                el.addEventListener(evtName, e => e.preventDefault(), { passive: false });
+                if (stageWrap) stageWrap.addEventListener(evtName, e => e.preventDefault(), { passive: false });
+            });
 
             // เมาส์: คลิกซ้ายปัดแถว | คลิกขวาหรือ Shift+คลิกซ้าย หมุนดูรอบลูก 360° เหมือนจับจริง
             el.addEventListener('contextmenu', e => e.preventDefault());
             el.addEventListener('mousedown', e => {
                 e.preventDefault();
+                isTouchInput = false;
                 if (e.button === 2 || e.shiftKey) {
                     ensureAudio();
                     targetCamQuat = null;
-                    orbitVelX = 0; orbitVelY = 0;
+                    orbitVelX = 0; orbitVelY = 0; orbitVelRoll = 0;
                     pointerActive = true;
                     dragMode = 'orbit';
                     startX = lastX = e.clientX;
@@ -1760,56 +1800,90 @@
                     return;
                 }
                 if (e.button !== 0) return;
-                orbitVelX = 0; orbitVelY = 0;
+                orbitVelX = 0; orbitVelY = 0; orbitVelRoll = 0;
                 onStart(e.clientX, e.clientY);
             });
             window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
             window.addEventListener('mouseup', onEnd);
 
-            // สัมผัส: 1 นิ้วปัดหมุนแถว | 2 นิ้วลากหมุนดูรอบลูก 360° (หน้า-หลัง-ข้าง-บน-ล่าง) + ถ่างซูมพร้อมกัน!
+            // สัมผัสบนมือถือ/iPad:
+            // - 1 นิ้วปัดบนลูกบาศก์ = บิดแถวรูบิค (มีช่วงกันพลาด 55ms เมื่อวางนิ้วที่ 2)
+            // - 2 นิ้วแตะค้างแล้วลาก/บิด = หมุนลูกบาศก์ 3D รอบทิศ 360° ครบทั้ง 3 แกน (ซ้าย-ขวา / บน-ล่าง / บิดเอียง Roll) + ถ่างซูมสมจริง!
             el.addEventListener('touchstart', e => {
-                if (e.touches.length === 2) {
+                isTouchInput = true;
+                if (e.touches.length >= 2) {
                     pointerActive = false;
                     dragMode = 'none';
+                    hitInfo = null;
                     twoFingerActive = true;
+                    pinchZoomEngaged = false;
                     targetCamQuat = null;
-                    orbitVelX = 0; orbitVelY = 0;
+                    orbitVelX = 0; orbitVelY = 0; orbitVelRoll = 0;
                     const t1 = e.touches[0], t2 = e.touches[1];
                     twoFingerLastX = (t1.clientX + t2.clientX) * 0.5;
                     twoFingerLastY = (t1.clientY + t2.clientY) * 0.5;
+                    twoFingerLastAngle = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX);
                     pinchStartDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
                     pinchStartZoom = targetZoomScale;
+                    setTwoFingerVisualFeedback(true);
                     e.preventDefault();
                     return;
                 }
                 if (e.touches.length === 1 && !twoFingerActive) {
                     e.preventDefault();
-                    orbitVelX = 0; orbitVelY = 0;
+                    touchStartMs = performance.now();
+                    orbitVelX = 0; orbitVelY = 0; orbitVelRoll = 0;
                     onStart(e.touches[0].clientX, e.touches[0].clientY);
                 }
             }, { passive: false });
 
             el.addEventListener('touchmove', e => {
-                if (e.touches.length === 2) {
+                if (e.touches.length >= 2) {
                     const t1 = e.touches[0], t2 = e.touches[1];
                     const midX = (t1.clientX + t2.clientX) * 0.5;
                     const midY = (t1.clientY + t2.clientY) * 0.5;
-                    const dmx = midX - twoFingerLastX;
-                    const dmy = midY - twoFingerLastY;
-                    twoFingerLastX = midX;
-                    twoFingerLastY = midY;
+                    const curAngle = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX);
 
-                    // สองนิ้วหมุนดูรอบลูกบาศก์ 360° อย่างอิสระสมจริง
-                    if (Math.hypot(dmx, dmy) > 0.3) {
-                        rotateCameraTrackball(dmx * 1.15, dmy * 1.15);
-                        orbitVelX = dmx * 0.65;
-                        orbitVelY = dmy * 0.65;
+                    if (!twoFingerActive) {
+                        twoFingerActive = true;
+                        pointerActive = false;
+                        dragMode = 'none';
+                        twoFingerLastX = midX;
+                        twoFingerLastY = midY;
+                        twoFingerLastAngle = curAngle;
+                        pinchStartDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+                        pinchStartZoom = targetZoomScale;
+                        setTwoFingerVisualFeedback(true);
                     }
 
-                    // ถ่าง/หุบสองนิ้วเพื่อซูมเข้า-ออก (เริ่มซูมเมื่อระยะห่างเปลี่ยนชัดเพื่อไม่ให้รบกวนการหมุน)
-                    if (pinchStartDist > 12) {
+                    const dmx = midX - twoFingerLastX;
+                    const dmy = midY - twoFingerLastY;
+                    let dAngle = curAngle - twoFingerLastAngle;
+                    while (dAngle > Math.PI) dAngle -= Math.PI * 2;
+                    while (dAngle < -Math.PI) dAngle += Math.PI * 2;
+
+                    twoFingerLastX = midX;
+                    twoFingerLastY = midY;
+                    twoFingerLastAngle = curAngle;
+
+                    // สองนิ้วหมุนดูรอบลูกบาศก์ 360° ครบทั้ง 3 แกน (Pan ซ้าย-ขวา/บน-ล่าง + บิดสองนิ้ว Roll)
+                    const rollStep = Math.abs(dAngle) > 0.003 ? dAngle : 0;
+                    if (Math.hypot(dmx, dmy) > 0.2 || rollStep !== 0) {
+                        rotateCameraTrackball(dmx, dmy, rollStep);
+                        orbitVelX = orbitVelX * 0.45 + dmx * 0.55;
+                        orbitVelY = orbitVelY * 0.45 + dmy * 0.55;
+                        orbitVelRoll = orbitVelRoll * 0.45 + rollStep * 0.55;
+                    }
+
+                    // ถ่าง/หุบสองนิ้วเพื่อซูม (เริ่มซูมเมื่อตั้งใจถ่าง > 24px เพื่อไม่ให้การหมุนสองนิ้วซูมเองโดยไม่ตั้งใจ)
+                    if (pinchStartDist > 16) {
                         const curDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-                        if (Math.abs(curDist - pinchStartDist) > 10) {
+                        if (!pinchZoomEngaged && Math.abs(curDist - pinchStartDist) > 24) {
+                            pinchZoomEngaged = true;
+                            pinchStartDist = curDist;
+                            pinchStartZoom = targetZoomScale;
+                        }
+                        if (pinchZoomEngaged) {
                             const scaleFactor = curDist / pinchStartDist;
                             targetZoomScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, +(pinchStartZoom * scaleFactor).toFixed(2)));
                             updateZoomUI();
@@ -1827,16 +1901,39 @@
             el.addEventListener('touchend', e => {
                 if (e.touches.length < 2) {
                     pinchStartDist = 0;
-                    if (e.touches.length === 0) twoFingerActive = false;
+                    pinchZoomEngaged = false;
+                    if (e.touches.length === 0) {
+                        if (twoFingerActive) setTwoFingerVisualFeedback(false);
+                        twoFingerActive = false;
+                        onEnd();
+                    }
                 }
+            });
+            el.addEventListener('touchcancel', () => {
+                twoFingerActive = false;
+                pinchStartDist = 0;
+                pinchZoomEngaged = false;
+                setTwoFingerVisualFeedback(false);
                 onEnd();
             });
-            el.addEventListener('touchcancel', onEnd);
 
-            // ลูกกลิ้งเมาส์ซูมเข้า-ออก
+            // ทัชแพด MacBook / เมาส์:
+            // - สองนิ้วลากบนทัชแพด = หมุนลูกบาศก์ 3D 360° สมจริง!
+            // - ถ่างสองนิ้วบนทัชแพด (ctrlKey) = ซูมเข้า-ออก!
             el.addEventListener('wheel', e => {
                 e.preventDefault();
-                zoom3D(e.deltaY < 0 ? 0.12 : -0.12);
+                if (e.ctrlKey || e.metaKey) {
+                    const zDelta = -e.deltaY * 0.008;
+                    zoom3D(Math.max(-0.18, Math.min(0.18, zDelta)));
+                } else {
+                    targetCamQuat = null;
+                    const dx = -e.deltaX * 0.9;
+                    const dy = -e.deltaY * 0.9;
+                    rotateCameraTrackball(dx, dy, 0);
+                    orbitVelX = dx * 0.32;
+                    orbitVelY = dy * 0.32;
+                    orbitVelRoll = 0;
+                }
             }, { passive: false });
         }
 
@@ -5754,13 +5851,14 @@
                     camQuat.slerp(targetCamQuat, smoothAlpha);
                 }
                 updateCameraPosition();
-            } else if (Math.abs(orbitVelX) > 0.05 || Math.abs(orbitVelY) > 0.05) {
-                // แรงเฉื่อยการหมุน 360° แบบฟิสิกส์สมจริงเมื่อปล่อยสองนิ้ว
+            } else if (Math.abs(orbitVelX) > 0.04 || Math.abs(orbitVelY) > 0.04 || Math.abs(orbitVelRoll) > 0.0008) {
+                // แรงเฉื่อยการหมุน 360° ครบทั้ง 3 แกนแบบฟิสิกส์สมจริง 120fps เมื่อปล่อยสองนิ้ว
                 const frameScale = dt * 60;
-                rotateCameraTrackball(orbitVelX * frameScale, orbitVelY * frameScale);
-                const decay = Math.exp(-7.5 * dt);
+                rotateCameraTrackball(orbitVelX * frameScale, orbitVelY * frameScale, orbitVelRoll * frameScale);
+                const decay = Math.exp(-7.2 * dt);
                 orbitVelX *= decay;
                 orbitVelY *= decay;
+                orbitVelRoll *= decay;
             }
 
             // ซูมเข้า-ออกแบบนุ่มนวล 120fps (+ / -) โดยคงสัดส่วนลูกบาศก์ 1:1
