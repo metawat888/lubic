@@ -72,10 +72,10 @@
             cursor: not-allowed;
         }
 
-        /* พื้นที่แสดงผล 3D: กำหนดความสูงขั้นต่ำและพื้นหลังสว่างชัดเจนเพื่อไม่ให้จอดำ */
+        /* พื้นที่แสดงผล 3D: พื้นหลังโทนดำด้านเพื่อให้สีรูบิคทั้ง 6 สีตัดชัดเจนที่สุด */
         #stage-wrapper {
             position: relative;
-            background: radial-gradient(circle at 50% 35%, #ffffff 0%, #e0e7ff 65%, #c7d2fe 100%);
+            background: radial-gradient(circle at 50% 42%, #181d2a 0%, #0d1117 68%, #07090e 100%);
             min-height: 360px;
             height: 52vh;
             height: 52svh;
@@ -220,7 +220,7 @@
                             รูบิค 3D ฝึกแก้สำหรับเด็ก
                         </h1>
                         <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[10px] font-extrabold tracking-wide shadow-sm">
-                            PRO v2.2
+                            PRO v2.3
                         </span>
                     </div>
                     <p class="text-xs text-slate-500">ปัดหมุนตรงบนลูกบาศก์ 3D ได้ทุกแถว (รวมแถวกลาง) พร้อมโหมดเซียน!</p>
@@ -258,13 +258,13 @@
         <main class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-start">
 
             <!-- คอลัมน์ซ้าย: เวทีรูบิค 3D (ตรึงให้อยู่กับที่บนจอใหญ่เพื่อไม่ให้เลื่อนหนีเวลาหมุน) -->
-            <section id="stage-wrapper" class="lg:col-span-7 lg:sticky lg:top-4 rounded-3xl shadow-xl border-2 border-indigo-200 flex flex-col">
+            <section id="stage-wrapper" class="lg:col-span-7 lg:sticky lg:top-4 rounded-3xl shadow-2xl border-2 border-slate-700 flex flex-col">
 
                 <!-- แถบปุ่มด้านบนของหน้าต่าง 3D -->
                 <div class="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
                     <div class="flex items-center gap-1.5 pointer-events-auto">
-                        <span id="stage-mode-badge" class="bg-white/90 backdrop-blur px-3 py-1.5 rounded-2xl text-[11px] sm:text-xs font-bold text-indigo-700 border border-indigo-200 shadow-sm">
-                            👆 1 นิ้วปัดแถว • ✌️ 2 นิ้วหมุนดูรอบลูก 360°
+                        <span id="stage-mode-badge" class="bg-slate-900/90 backdrop-blur px-3 py-1.5 rounded-2xl text-[11px] sm:text-xs font-bold text-slate-100 border border-slate-600 shadow-md">
+                            👆 1 นิ้วหมุนดู 3D • ✌️ 2 นิ้วปัด/บิดแกนรูบิค
                         </span>
                         <span id="fps-badge" title="อัตราเฟรมเรตการแสดงผล 3D แบบเรียลไทม์ (รองรับ 120Hz)"
                             class="inline-flex items-center gap-1 bg-slate-900/85 backdrop-blur text-emerald-300 px-2.5 py-1 rounded-2xl text-[10px] font-extrabold tracking-wide shadow-sm tabular-nums">
@@ -285,13 +285,13 @@
                 </div>
 
                 <!-- ปุ่ม + / - ขยาย-ย่อขนาดโมเดล 3D (ใช้ได้ทั้งจอปกติและเต็มจอ) -->
-                <div class="absolute top-16 right-3 z-20 flex flex-col items-center gap-1 bg-white/90 backdrop-blur p-1.5 rounded-2xl shadow-md border border-indigo-200">
+                <div class="absolute top-16 right-3 z-20 flex flex-col items-center gap-1 bg-slate-900/85 backdrop-blur p-1.5 rounded-2xl shadow-lg border border-slate-700">
                     <button id="btn-zoom-in" onclick="zoom3D(0.18)" title="ขยายขนาดรูบิค 3D (+)"
                         class="btn-game w-9 h-9 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-extrabold text-xl flex items-center justify-center leading-none">
                         +
                     </button>
                     <button id="zoom-level-text" onclick="resetZoom3D()" title="แตะเพื่อรีเซ็ตขนาด 100%"
-                        class="text-[10px] font-bold text-indigo-700 hover:bg-indigo-50 px-1.5 py-0.5 rounded-lg transition-colors">
+                        class="text-[10px] font-bold text-slate-200 hover:bg-slate-800 px-1.5 py-0.5 rounded-lg transition-colors">
                         100%
                     </button>
                     <button id="btn-zoom-out" onclick="zoom3D(-0.18)" title="ย่อขนาดรูบิค 3D (-)"
@@ -1106,11 +1106,9 @@
         function getPBRTileMaterial(colorKey) {
             if (pbrTileMatCache[colorKey]) return pbrTileMatCache[colorKey];
             const cfg = COLORS[colorKey] || COLORS.X;
-            // ผิว Speedcube ซาตินแมตต์แท้ (Color-True: ไม่มีเงาสะท้อนขาวหลอกตา แยกสีชัดเจนทุกมุม)
-            const mat = new THREE.MeshStandardMaterial({
+            // ผิวแมตต์ไร้เงาสะท้อน (MeshLambertMaterial: ไม่สะท้อนแสงขาว สีตรง 100% ทุกมุมมอง)
+            const mat = new THREE.MeshLambertMaterial({
                 color: new THREE.Color(cfg.hex),
-                roughness: 0.46,
-                metalness: 0.03,
                 emissive: new THREE.Color(0x000000),
                 emissiveIntensity: 0
             });
@@ -1250,26 +1248,14 @@
             container.innerHTML = '';
             container.appendChild(renderer.domElement);
 
-            // แสงสตูดิโอสมจริง Color-True (กระจายสม่ำเสมอ 360° แสดงมิติขอบมนชัดแต่ไม่ทำให้สีเพี้ยนหรือมืด!)
+            // ลดแสงจ้าออกทั้งหมด: ใช้แสงนุ่มสม่ำเสมอระดับเดียว + แสงขอบบางๆ แค่ 1 ดวง (สีชัดสมจริง ไม่แสบตา ไม่เพี้ยน)
             renderer.outputEncoding = THREE.sRGBEncoding;
-            const ambient = new THREE.AmbientLight(0xffffff, 0.72);
+            const ambient = new THREE.AmbientLight(0xffffff, 0.90);
             scene.add(ambient);
 
-            const hemi = new THREE.HemisphereLight(0xffffff, 0xf8fafc, 0.48);
-            scene.add(hemi);
-
-            // แสงหลัก 3 ทิศทางสมดุลรอบลูกบาศก์ (หน้า-บน / ซ้าย-หลัง / ล่าง) ป้องกันเงาดำทับสี
-            const keyLight = new THREE.DirectionalLight(0xffffff, 0.34);
-            keyLight.position.set(7, 11, 9);
-            scene.add(keyLight);
-
-            const fillLight = new THREE.DirectionalLight(0xf8fafc, 0.28);
-            fillLight.position.set(-9, 4, -8);
-            scene.add(fillLight);
-
-            const bottomFill = new THREE.DirectionalLight(0xffffff, 0.26);
-            bottomFill.position.set(0, -10, 4);
-            scene.add(bottomFill);
+            const softEdgeLight = new THREE.DirectionalLight(0xffffff, 0.14);
+            softEdgeLight.position.set(5, 8, 7);
+            scene.add(softEdgeLight);
 
             // ตั้งค่าเริ่มต้น Quaternion กล้อง
             camQuat = sphericalToQuat(camTheta, camPhi);
@@ -1287,7 +1273,7 @@
             scene.add(errorCornerGroup);
 
             // แคชวัสดุและเรขาคณิตที่ใช้ซ้ำ
-            blackBodyMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.72, metalness: 0.05 });
+            blackBodyMat = new THREE.MeshLambertMaterial({ color: 0x090d16 });
             arrowShaftGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.72, 12);
             arrowHeadGeo = new THREE.ConeGeometry(0.20, 0.36, 14);
             arrowMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
@@ -1763,28 +1749,113 @@
             let twoFingerLastAngle = 0;
             let pinchZoomEngaged = false;
 
+            let twoFingerHit = null;
+            let twoFingerStartX = 0, twoFingerStartY = 0;
+            let twoFingerStartAngle = 0;
+            let twoFingerMovedLayer = false;
+
             const setTwoFingerVisualFeedback = (active) => {
                 const badge = document.getElementById('stage-mode-badge');
                 if (!badge || isPaintMode) return;
                 if (active) {
-                    badge.textContent = '✌️ กำลังหมุนรอบลูก 360° (ลาก + บิดสองนิ้ว)';
-                    badge.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
-                    badge.classList.remove('bg-white/90', 'text-indigo-700', 'border-indigo-200');
+                    badge.textContent = '✌️ สองนิ้ว: ปัดหรือบิดเพื่อหมุนแกนรูบิค!';
+                    badge.classList.add('bg-amber-500', 'text-slate-950', 'border-amber-400');
+                    badge.classList.remove('bg-slate-900/90', 'text-slate-100', 'border-slate-600');
                 } else {
-                    badge.textContent = '👆 1 นิ้วปัดแถว • ✌️ 2 นิ้วหมุนดูรอบลูก 360°';
-                    badge.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
-                    badge.classList.add('bg-white/90', 'text-indigo-700', 'border-indigo-200');
+                    badge.textContent = '👆 1 นิ้วหมุนดู 3D • ✌️ 2 นิ้วปัด/บิดแกนรูบิค';
+                    badge.classList.remove('bg-amber-500', 'text-slate-950', 'border-amber-400');
+                    badge.classList.add('bg-slate-900/90', 'text-slate-100', 'border-slate-600');
                 }
             };
 
-            // ป้องกัน iOS Safari แย่งจับท่าทางสองนิ้ว (gesturestart/gesturechange)
+            // ฟังก์ชันช่วยคำนวณและสั่งหมุนแกนรูบิคจากการปัด (dx, dy) บนหน้า cubie เป้าหมาย
+            const triggerLayerMoveFromSwipe = (hit, dxTotal, dyTotal) => {
+                if (!hit || isAnimating) return false;
+                const dist = Math.hypot(dxTotal, dyTotal);
+                if (dist < 18) return false;
+
+                const n = hit.worldNormal;
+                const tangents = [];
+                if (Math.abs(n.x) < 0.5) tangents.push(new THREE.Vector3(1, 0, 0));
+                if (Math.abs(n.y) < 0.5) tangents.push(new THREE.Vector3(0, 1, 0));
+                if (Math.abs(n.z) < 0.5) tangents.push(new THREE.Vector3(0, 0, 1));
+
+                const p0 = projectPointToScreen(hit.point);
+                const drag2D = { x: dxTotal / dist, y: dyTotal / dist };
+
+                let bestAxis = null, bestDot = 0;
+                for (const t of tangents) {
+                    const p1 = projectPointToScreen(hit.point.clone().add(t));
+                    const vx = p1.x - p0.x, vy = p1.y - p0.y;
+                    const len = Math.hypot(vx, vy);
+                    if (len < 0.001) continue;
+                    const dot = (vx / len) * drag2D.x + (vy / len) * drag2D.y;
+                    if (Math.abs(dot) > Math.abs(bestDot)) {
+                        bestDot = dot;
+                        bestAxis = t.clone();
+                    }
+                }
+                if (!bestAxis || Math.abs(bestDot) < 0.25) return false;
+
+                const dragVec3D = bestAxis.multiplyScalar(bestDot >= 0 ? 1 : -1);
+                const rotCard = snapToCardinal(new THREE.Vector3().crossVectors(n, dragVec3D));
+                const { gx, gy, gz } = hit.cubie.userData;
+                let rotAxis = 'x', rotDir = 1, layerVal = 0;
+                if (Math.abs(rotCard.x) > 0.5) { rotAxis = 'x'; rotDir = Math.sign(rotCard.x); layerVal = gx; }
+                else if (Math.abs(rotCard.y) > 0.5) { rotAxis = 'y'; rotDir = Math.sign(rotCard.y); layerVal = gy; }
+                else { rotAxis = 'z'; rotDir = Math.sign(rotCard.z); layerVal = gz; }
+
+                const moveCode = Object.keys(MOVE_DEFS).find(k => {
+                    const d = MOVE_DEFS[k];
+                    return d.axis === rotAxis && d.layer === layerVal && d.dir === rotDir;
+                });
+                if (moveCode) {
+                    handleUserMove(moveCode);
+                    return true;
+                }
+                return false;
+            };
+
+            // ฟังก์ชันช่วยบิดหน้าลูกบาศก์ตรงๆ ด้วยท่าบิดสองนิ้ว (ตามเข็ม/ทวนเข็ม เช่น หน้า F/F', หลัง B/B', บน U/U', ขวา R/R')
+            const triggerFaceTwistFromTwoFingers = (hit, dAngle) => {
+                if (!hit || isAnimating) return false;
+                const n = hit.worldNormal;
+                const { gx, gy, gz } = hit.cubie.userData;
+                // ในพิกัดหน้าจอ dAngle > 0 คือบิดตามเข็มนาฬิกา (เทียบกับมุมมองกล้อง) -> กฎมือขวารอบ normal คือ -1
+                const spinDir = dAngle > 0 ? -1 : 1;
+                let rotAxis = 'z', layerVal = gz, rotDir = spinDir;
+                if (Math.abs(n.x) > 0.5) {
+                    rotAxis = 'x';
+                    layerVal = Math.sign(n.x);
+                    rotDir = spinDir * Math.sign(n.x);
+                } else if (Math.abs(n.y) > 0.5) {
+                    rotAxis = 'y';
+                    layerVal = Math.sign(n.y);
+                    rotDir = spinDir * Math.sign(n.y);
+                } else {
+                    rotAxis = 'z';
+                    layerVal = Math.sign(n.z);
+                    rotDir = spinDir * Math.sign(n.z);
+                }
+                const moveCode = Object.keys(MOVE_DEFS).find(k => {
+                    const d = MOVE_DEFS[k];
+                    return d.axis === rotAxis && d.layer === layerVal && d.dir === rotDir;
+                });
+                if (moveCode) {
+                    handleUserMove(moveCode);
+                    return true;
+                }
+                return false;
+            };
+
+            // ป้องกัน iOS Safari แย่งจับท่าทางสองนิ้ว
             const stageWrap = document.getElementById('stage-wrapper');
             ['gesturestart', 'gesturechange', 'gestureend'].forEach(evtName => {
                 el.addEventListener(evtName, e => e.preventDefault(), { passive: false });
                 if (stageWrap) stageWrap.addEventListener(evtName, e => e.preventDefault(), { passive: false });
             });
 
-            // เมาส์: คลิกซ้ายปัดแถว | คลิกขวาหรือ Shift+คลิกซ้าย หมุนดูรอบลูก 360° เหมือนจับจริง
+            // เมาส์บนคอมพิวเตอร์: คลิกซ้ายปัดแกนรูบิค | คลิกขวาหรือลากพื้นที่ว่าง = หมุนดู 3D 360°
             el.addEventListener('contextmenu', e => e.preventDefault());
             el.addEventListener('mousedown', e => {
                 e.preventDefault();
@@ -1807,8 +1878,8 @@
             window.addEventListener('mouseup', onEnd);
 
             // สัมผัสบนมือถือ/iPad:
-            // - 1 นิ้วปัดบนลูกบาศก์ = บิดแถวรูบิค (มีช่วงกันพลาด 55ms เมื่อวางนิ้วที่ 2)
-            // - 2 นิ้วแตะค้างแล้วลาก/บิด = หมุนลูกบาศก์ 3D รอบทิศ 360° ครบทั้ง 3 แกน (ซ้าย-ขวา / บน-ล่าง / บิดเอียง Roll) + ถ่างซูมสมจริง!
+            // - 👆 1 นิ้วลาก = หมุนดู 3D รอบลูก 360° (ไม่เผลอบิดแถวรูบิค! ในโหมดระบายสีแตะ 1 ครั้ง = ระบายสี)
+            // - ✌️ 2 นิ้วแตะบนรูบิคแล้วปัดหรือบิด = หมุนแกนต่างๆ ของรูบิค (บน/ล่าง/ซ้าย/ขวา/หน้า/หลัง/แถวกลาง)!
             el.addEventListener('touchstart', e => {
                 isTouchInput = true;
                 if (e.touches.length >= 2) {
@@ -1816,80 +1887,77 @@
                     dragMode = 'none';
                     hitInfo = null;
                     twoFingerActive = true;
-                    pinchZoomEngaged = false;
-                    targetCamQuat = null;
+                    twoFingerMovedLayer = false;
                     orbitVelX = 0; orbitVelY = 0; orbitVelRoll = 0;
+
                     const t1 = e.touches[0], t2 = e.touches[1];
-                    twoFingerLastX = (t1.clientX + t2.clientX) * 0.5;
-                    twoFingerLastY = (t1.clientY + t2.clientY) * 0.5;
-                    twoFingerLastAngle = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX);
-                    pinchStartDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-                    pinchStartZoom = targetZoomScale;
-                    setTwoFingerVisualFeedback(true);
+                    twoFingerStartX = (t1.clientX + t2.clientX) * 0.5;
+                    twoFingerStartY = (t1.clientY + t2.clientY) * 0.5;
+                    twoFingerStartAngle = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX);
+
+                    // จับตำแหน่งแถว/หน้าลูกบาศก์ใต้จุดกึ่งกลางสองนิ้ว (หรือนิ้วที่ 1/2)
+                    twoFingerHit = raycastCube(twoFingerStartX, twoFingerStartY)
+                        || raycastCube(t1.clientX, t1.clientY)
+                        || raycastCube(t2.clientX, t2.clientY);
+
+                    if (!isPaintMode) setTwoFingerVisualFeedback(true);
                     e.preventDefault();
                     return;
                 }
                 if (e.touches.length === 1 && !twoFingerActive) {
                     e.preventDefault();
-                    touchStartMs = performance.now();
+                    ensureAudio();
+                    targetCamQuat = null;
                     orbitVelX = 0; orbitVelY = 0; orbitVelRoll = 0;
-                    onStart(e.touches[0].clientX, e.touches[0].clientY);
+                    pointerActive = true;
+                    startX = lastX = e.touches[0].clientX;
+                    startY = lastY = e.touches[0].clientY;
+                    if (isPaintMode) {
+                        hitInfo = raycastCube(startX, startY);
+                        dragMode = hitInfo ? 'paint' : 'orbit';
+                    } else {
+                        // 1 นิ้ว = หมุนดูมุมมอง 3D อิสระ (ไม่เผลอบิดแกนรูบิค)
+                        hitInfo = null;
+                        dragMode = 'orbit';
+                    }
                 }
             }, { passive: false });
 
             el.addEventListener('touchmove', e => {
                 if (e.touches.length >= 2) {
+                    e.preventDefault();
+                    if (isPaintMode || twoFingerMovedLayer || isAnimating) return;
                     const t1 = e.touches[0], t2 = e.touches[1];
                     const midX = (t1.clientX + t2.clientX) * 0.5;
                     const midY = (t1.clientY + t2.clientY) * 0.5;
                     const curAngle = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX);
 
-                    if (!twoFingerActive) {
-                        twoFingerActive = true;
-                        pointerActive = false;
-                        dragMode = 'none';
-                        twoFingerLastX = midX;
-                        twoFingerLastY = midY;
-                        twoFingerLastAngle = curAngle;
-                        pinchStartDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-                        pinchStartZoom = targetZoomScale;
-                        setTwoFingerVisualFeedback(true);
+                    if (!twoFingerHit) {
+                        twoFingerHit = raycastCube(midX, midY)
+                            || raycastCube(t1.clientX, t1.clientY)
+                            || raycastCube(t2.clientX, t2.clientY);
                     }
+                    if (!twoFingerHit) return;
 
-                    const dmx = midX - twoFingerLastX;
-                    const dmy = midY - twoFingerLastY;
-                    let dAngle = curAngle - twoFingerLastAngle;
+                    // 1) ตรวจท่าบิดสองนิ้วตามเข็ม/ทวนเข็ม (สำหรับบิดหน้า F/B/U/D/R/L ที่หันหน้าเข้าหาเราตรงๆ)
+                    let dAngle = curAngle - twoFingerStartAngle;
                     while (dAngle > Math.PI) dAngle -= Math.PI * 2;
                     while (dAngle < -Math.PI) dAngle += Math.PI * 2;
-
-                    twoFingerLastX = midX;
-                    twoFingerLastY = midY;
-                    twoFingerLastAngle = curAngle;
-
-                    // สองนิ้วหมุนดูรอบลูกบาศก์ 360° ครบทั้ง 3 แกน (Pan ซ้าย-ขวา/บน-ล่าง + บิดสองนิ้ว Roll)
-                    const rollStep = Math.abs(dAngle) > 0.003 ? dAngle : 0;
-                    if (Math.hypot(dmx, dmy) > 0.2 || rollStep !== 0) {
-                        rotateCameraTrackball(dmx, dmy, rollStep);
-                        orbitVelX = orbitVelX * 0.45 + dmx * 0.55;
-                        orbitVelY = orbitVelY * 0.45 + dmy * 0.55;
-                        orbitVelRoll = orbitVelRoll * 0.45 + rollStep * 0.55;
-                    }
-
-                    // ถ่าง/หุบสองนิ้วเพื่อซูม (เริ่มซูมเมื่อตั้งใจถ่าง > 24px เพื่อไม่ให้การหมุนสองนิ้วซูมเองโดยไม่ตั้งใจ)
-                    if (pinchStartDist > 16) {
-                        const curDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-                        if (!pinchZoomEngaged && Math.abs(curDist - pinchStartDist) > 24) {
-                            pinchZoomEngaged = true;
-                            pinchStartDist = curDist;
-                            pinchStartZoom = targetZoomScale;
-                        }
-                        if (pinchZoomEngaged) {
-                            const scaleFactor = curDist / pinchStartDist;
-                            targetZoomScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, +(pinchStartZoom * scaleFactor).toFixed(2)));
-                            updateZoomUI();
+                    if (Math.abs(dAngle) > 0.24) {
+                        if (triggerFaceTwistFromTwoFingers(twoFingerHit, dAngle)) {
+                            twoFingerMovedLayer = true;
+                            return;
                         }
                     }
-                    e.preventDefault();
+
+                    // 2) ตรวจท่าปัดสองนิ้วขนานกัน (สำหรับบิดแถวบน/ล่าง/ซ้าย/ขวา/แถวกลางทุกแกน)
+                    const dx = midX - twoFingerStartX;
+                    const dy = midY - twoFingerStartY;
+                    if (Math.hypot(dx, dy) >= 20) {
+                        if (triggerLayerMoveFromSwipe(twoFingerHit, dx, dy)) {
+                            twoFingerMovedLayer = true;
+                        }
+                    }
                     return;
                 }
                 if (e.touches.length === 1 && !twoFingerActive) {
@@ -1900,40 +1968,27 @@
 
             el.addEventListener('touchend', e => {
                 if (e.touches.length < 2) {
-                    pinchStartDist = 0;
-                    pinchZoomEngaged = false;
                     if (e.touches.length === 0) {
                         if (twoFingerActive) setTwoFingerVisualFeedback(false);
                         twoFingerActive = false;
+                        twoFingerHit = null;
+                        twoFingerMovedLayer = false;
                         onEnd();
                     }
                 }
             });
             el.addEventListener('touchcancel', () => {
                 twoFingerActive = false;
-                pinchStartDist = 0;
-                pinchZoomEngaged = false;
+                twoFingerHit = null;
+                twoFingerMovedLayer = false;
                 setTwoFingerVisualFeedback(false);
                 onEnd();
             });
 
-            // ทัชแพด MacBook / เมาส์:
-            // - สองนิ้วลากบนทัชแพด = หมุนลูกบาศก์ 3D 360° สมจริง!
-            // - ถ่างสองนิ้วบนทัชแพด (ctrlKey) = ซูมเข้า-ออก!
+            // ลูกกลิ้งเมาส์ / ถ่างนิ้วบนทัชแพด = ซูมเข้า-ออก
             el.addEventListener('wheel', e => {
                 e.preventDefault();
-                if (e.ctrlKey || e.metaKey) {
-                    const zDelta = -e.deltaY * 0.008;
-                    zoom3D(Math.max(-0.18, Math.min(0.18, zDelta)));
-                } else {
-                    targetCamQuat = null;
-                    const dx = -e.deltaX * 0.9;
-                    const dy = -e.deltaY * 0.9;
-                    rotateCameraTrackball(dx, dy, 0);
-                    orbitVelX = dx * 0.32;
-                    orbitVelY = dy * 0.32;
-                    orbitVelRoll = 0;
-                }
+                zoom3D(e.deltaY < 0 ? 0.12 : -0.12);
             }, { passive: false });
         }
 
@@ -5743,7 +5798,7 @@
                     '🎨', 'โหมดระบายสี'
                 );
             } else {
-                if (badge) badge.textContent = '👆 ปัดบนลูกบาศก์เพื่อหมุน';
+                if (badge) badge.textContent = '👆 1 นิ้วหมุนดู 3D • ✌️ 2 นิ้วปัด/บิดแกนรูบิค';
                 if (hud && isFullscreen3D) hud.classList.remove('hidden');
             }
         }
