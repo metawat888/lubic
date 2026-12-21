@@ -227,7 +227,7 @@
                             รูบิค 3D ฝึกแก้สำหรับเด็ก
                         </h1>
                         <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[10px] font-extrabold tracking-wide shadow-sm">
-                            PRO v4.1
+                            PRO v4.2
                         </span>
                     </div>
                     <p class="text-xs text-slate-500">รองรับ 2×2, 3×3, 4×4, 5×5, 6×6 • ปัดหมุนได้ทุกแถว 120 FPS พร้อมโหมดเซียน!</p>
@@ -1314,16 +1314,11 @@
                     envScene.add(m);
                 };
 
-                // Softbox หลักด้านบน (แสงขาวนุ่มแบบสตูดิโอถ่ายภาพสินค้า)
-                addPanel(0xfff9f0, 1.85, 11, 11, [0, 9.5, 2.5], [0, 0, 0]);
-                // แถบไฟสตูดิโอด้านซ้าย (แสงเย็นคริสตัล)
-                addPanel(0x93c5fd, 1.35, 7, 10, [-10, 3.5, 3], [0, 0, 0]);
-                // แถบไฟสตูดิโอด้านขวา (แสงอุ่นนวล)
-                addPanel(0xfef3c7, 1.15, 7, 9, [10, 2.5, -2], [0, 0, 0]);
-                // ไฟ Rim ด้านหลังบน (ตัดขอบโค้งสปีดคิวบ์ให้เด่นชัด)
-                addPanel(0x60a5fa, 1.45, 9, 4.5, [0, 5.5, -10], [0, 0, 0]);
-                // แสงสะท้อนพื้นอ่อนๆ
-                addPanel(0x1e293b, 0.7, 16, 16, [0, -8, 0], [0, 0, 0]);
+                // Softbox อ่อนมาก (ให้มิติเฉพาะขอบดำพลาสติกและแกนโลหะ ไม่สะท้อนกลบสีสติกเกอร์)
+                addPanel(0xffffff, 0.55, 10, 10, [0, 9.5, 2.5], [0, 0, 0]);
+                addPanel(0x94a3b8, 0.32, 7, 9, [-10, 3.5, 3], [0, 0, 0]);
+                addPanel(0xe2e8f0, 0.28, 7, 9, [10, 2.5, -2], [0, 0, 0]);
+                addPanel(0x1e293b, 0.25, 16, 16, [0, -8, 0], [0, 0, 0]);
 
                 const rt = pmrem.fromScene(envScene, 0.045);
                 studioEnvTex = rt.texture;
@@ -1361,15 +1356,12 @@
         function getPBRTileMaterial(colorKey) {
             if (pbrTileMatCache[colorKey]) return pbrTileMatCache[colorKey];
             const cfg = COLORS[colorKey] || COLORS.X;
-            // ผิวเคลือบ UV-Coated Speedcube สมจริง (GAN / MoYu Flagship): เงาขอบโค้งสวยหรูแต่สีสดชัดไม่เพี้ยน
-            const mat = new THREE.MeshPhysicalMaterial({
+            // ผิวแมตต์ซาตินสปีดคิวบ์ (Anti-Glare Matte-Satin): สีสดคมชัด 100% ทุกมุมมอง ไม่มีแสงขาวสะท้อนบังสี
+            const mat = new THREE.MeshStandardMaterial({
                 color: new THREE.Color(cfg.hex),
-                roughness: 0.22,
-                metalness: 0.02,
-                clearcoat: 0.85,
-                clearcoatRoughness: 0.14,
-                reflectivity: 0.68,
-                envMapIntensity: 0.46,
+                roughness: 0.74,
+                metalness: 0.0,
+                envMapIntensity: 0.08,
                 emissive: new THREE.Color(0x000000),
                 emissiveIntensity: 0
             });
@@ -1516,23 +1508,22 @@
             container.innerHTML = '';
             container.appendChild(renderer.domElement);
 
-            // เรนเดอร์ระดับภาพยนตร์: ACES Filmic Tone Mapping + PCFSoftShadowMap + แผนที่แสงสตูดิโอ 360°
+            // เรนเดอร์สีตรงแท้ (NoToneMapping ไม่ซีดไม่ฟุ้ง) + เงานุ่มจริง PCFSoftShadowMap 2048px
             renderer.outputEncoding = THREE.sRGBEncoding;
-            renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.06;
+            renderer.toneMapping = THREE.NoToneMapping;
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
             const envTex = buildStudioEnvMap(renderer);
             if (envTex) scene.environment = envTex;
 
-            // ระบบแสงสตูดิโอ 3 ทิศทาง + แสงสะท้อนโดม (มิติลึก เงาจริง นุ่มนวล สีไม่เพี้ยน)
-            const hemiLight = new THREE.HemisphereLight(0xf1f5ff, 0x111827, 0.62);
+            // แสงสมดุลไร้แสงจ้า: ไฟโดมนุ่มสม่ำเสมอ + ไฟหลักอ่อนๆ สำหรับสร้างเงานุ่มและมิติขอบโค้ง (สีสดชัด 100%)
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x475569, 0.74);
             hemiLight.position.set(0, 12, 0);
             scene.add(hemiLight);
 
-            studioKeyLight = new THREE.DirectionalLight(0xfffaf0, 0.96);
-            studioKeyLight.position.set(5.2, 9.6, 6.4);
+            studioKeyLight = new THREE.DirectionalLight(0xffffff, 0.34);
+            studioKeyLight.position.set(4.8, 9.2, 5.8);
             studioKeyLight.castShadow = true;
             studioKeyLight.shadow.mapSize.width = 2048;
             studioKeyLight.shadow.mapSize.height = 2048;
@@ -1544,16 +1535,8 @@
             studioKeyLight.shadow.camera.top = sc;
             studioKeyLight.shadow.camera.bottom = -sc;
             studioKeyLight.shadow.bias = -0.00045;
-            studioKeyLight.shadow.radius = 4.2;
+            studioKeyLight.shadow.radius = 4.0;
             scene.add(studioKeyLight);
-
-            studioRimLight = new THREE.DirectionalLight(0x93c5fd, 0.48);
-            studioRimLight.position.set(-6.5, 4.8, -6.2);
-            scene.add(studioRimLight);
-
-            const warmFillLight = new THREE.DirectionalLight(0xfde68a, 0.26);
-            warmFillLight.position.set(-4.8, -3.5, 5.2);
-            scene.add(warmFillLight);
 
             // พื้นสตูดิโอรับเงานุ่มแบบเรียลไทม์ใต้ลูกบาศก์
             const shadowFloorGeo = new THREE.PlaneGeometry(14, 14);
@@ -1601,13 +1584,11 @@
             scene.add(errorCornerGroup);
 
             // แคชวัสดุและเรขาคณิตที่ใช้ซ้ำ (บอดี้พลาสติก ABS คาร์บอนดำเคลือบเงาบางๆ สมจริง)
-            blackBodyMat = new THREE.MeshPhysicalMaterial({
-                color: 0x0d121d,
-                roughness: 0.34,
-                metalness: 0.08,
-                clearcoat: 0.52,
-                clearcoatRoughness: 0.24,
-                envMapIntensity: 0.65
+            blackBodyMat = new THREE.MeshStandardMaterial({
+                color: 0x0b0f18,
+                roughness: 0.48,
+                metalness: 0.06,
+                envMapIntensity: 0.28
             });
             arrowShaftGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.72, 12);
             arrowHeadGeo = new THREE.ConeGeometry(0.20, 0.36, 14);
@@ -5663,7 +5644,7 @@
         }
 
         /* =====================================================================
-           10.6 GOD-MODE HYPER-OPTIMAL SOLVER ENGINE (PRO v4.1 — เร็วกว่าเซียน!)
+           10.6 GOD-MODE HYPER-OPTIMAL SOLVER ENGINE (PRO v4.2 — เร็วกว่าเซียน!)
            - 3×3: 6-Axis Symmetry Kociemba (U-D, R-L, F-B × Forward/Inverse) Native HTM ≤ 20 ขั้น
            - 2×2: Exact Optimal Bidirectional BFS (≤ 11 HTM ใน < 15ms)
            - 4×4–6×6: Axis-Aware Parallel-Slice Commutator Optimizer + 180° Compression
