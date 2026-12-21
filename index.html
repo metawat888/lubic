@@ -227,7 +227,7 @@
                             รูบิค 3D ฝึกแก้สำหรับเด็ก
                         </h1>
                         <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[10px] font-extrabold tracking-wide shadow-sm">
-                            PRO v4.0
+                            PRO v4.1
                         </span>
                     </div>
                     <p class="text-xs text-slate-500">รองรับ 2×2, 3×3, 4×4, 5×5, 6×6 • ปัดหมุนได้ทุกแถว 120 FPS พร้อมโหมดเซียน!</p>
@@ -1291,12 +1291,85 @@
         let pbrTileMatCache = {};
         let centerLabelTexCache = {};
 
+        let studioEnvTex = null;
+        let studioKeyLight = null;
+        let studioRimLight = null;
+
+        // สร้างแผนที่แสงสตูดิโอแบบ Softbox 360° (Procedural HDR-style PMREM — ทำงานออฟไลน์ 100% ไม่ต้องโหลดไฟล์เพิ่ม)
+        function buildStudioEnvMap(rendererInstance) {
+            if (studioEnvTex) return studioEnvTex;
+            try {
+                const pmrem = new THREE.PMREMGenerator(rendererInstance);
+                pmrem.compileEquirectangularShader();
+                const envScene = new THREE.Scene();
+                envScene.background = new THREE.Color(0x0b101b);
+
+                const addPanel = (color, intensity, w, h, pos, lookAt) => {
+                    const geo = new THREE.PlaneGeometry(w, h);
+                    const c = new THREE.Color(color).multiplyScalar(intensity);
+                    const mat = new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
+                    const m = new THREE.Mesh(geo, mat);
+                    m.position.set(pos[0], pos[1], pos[2]);
+                    m.lookAt(lookAt[0], lookAt[1], lookAt[2]);
+                    envScene.add(m);
+                };
+
+                // Softbox หลักด้านบน (แสงขาวนุ่มแบบสตูดิโอถ่ายภาพสินค้า)
+                addPanel(0xfff9f0, 1.85, 11, 11, [0, 9.5, 2.5], [0, 0, 0]);
+                // แถบไฟสตูดิโอด้านซ้าย (แสงเย็นคริสตัล)
+                addPanel(0x93c5fd, 1.35, 7, 10, [-10, 3.5, 3], [0, 0, 0]);
+                // แถบไฟสตูดิโอด้านขวา (แสงอุ่นนวล)
+                addPanel(0xfef3c7, 1.15, 7, 9, [10, 2.5, -2], [0, 0, 0]);
+                // ไฟ Rim ด้านหลังบน (ตัดขอบโค้งสปีดคิวบ์ให้เด่นชัด)
+                addPanel(0x60a5fa, 1.45, 9, 4.5, [0, 5.5, -10], [0, 0, 0]);
+                // แสงสะท้อนพื้นอ่อนๆ
+                addPanel(0x1e293b, 0.7, 16, 16, [0, -8, 0], [0, 0, 0]);
+
+                const rt = pmrem.fromScene(envScene, 0.045);
+                studioEnvTex = rt.texture;
+                pmrem.dispose();
+                return studioEnvTex;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // สร้างเรขาคณิตก้อนลูกบาศก์ขอบโค้งมนสมจริง (Minkowski Rounded Box — น้ำหนักเบา ลื่น 120 FPS ทุกขนาด)
+        function createRoundedCubieGeometry(size, radius, segs = 3) {
+            const geo = new THREE.BoxGeometry(size, size, size, segs, segs, segs);
+            const pos = geo.attributes.position;
+            const half = size * 0.5;
+            const r = Math.min(radius, half * 0.42);
+            const inner = half - r;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+                const cx = Math.max(-inner, Math.min(inner, x));
+                const cy = Math.max(-inner, Math.min(inner, y));
+                const cz = Math.max(-inner, Math.min(inner, z));
+                const dx = x - cx, dy = y - cy, dz = z - cz;
+                const len = Math.hypot(dx, dy, dz);
+                if (len > 1e-6) {
+                    const s = r / len;
+                    pos.setXYZ(i, cx + dx * s, cy + dy * s, cz + dz * s);
+                }
+            }
+            pos.needsUpdate = true;
+            geo.computeVertexNormals();
+            return geo;
+        }
+
         function getPBRTileMaterial(colorKey) {
             if (pbrTileMatCache[colorKey]) return pbrTileMatCache[colorKey];
             const cfg = COLORS[colorKey] || COLORS.X;
-            // ผิวแมตต์ไร้เงาสะท้อน (MeshLambertMaterial: ไม่สะท้อนแสงขาว สีตรง 100% ทุกมุมมอง)
-            const mat = new THREE.MeshLambertMaterial({
+            // ผิวเคลือบ UV-Coated Speedcube สมจริง (GAN / MoYu Flagship): เงาขอบโค้งสวยหรูแต่สีสดชัดไม่เพี้ยน
+            const mat = new THREE.MeshPhysicalMaterial({
                 color: new THREE.Color(cfg.hex),
+                roughness: 0.22,
+                metalness: 0.02,
+                clearcoat: 0.85,
+                clearcoatRoughness: 0.14,
+                reflectivity: 0.68,
+                envMapIntensity: 0.46,
                 emissive: new THREE.Color(0x000000),
                 emissiveIntensity: 0
             });
@@ -1443,14 +1516,74 @@
             container.innerHTML = '';
             container.appendChild(renderer.domElement);
 
-            // ลดแสงจ้าออกทั้งหมด: ใช้แสงนุ่มสม่ำเสมอระดับเดียว + แสงขอบบางๆ แค่ 1 ดวง (สีชัดสมจริง ไม่แสบตา ไม่เพี้ยน)
+            // เรนเดอร์ระดับภาพยนตร์: ACES Filmic Tone Mapping + PCFSoftShadowMap + แผนที่แสงสตูดิโอ 360°
             renderer.outputEncoding = THREE.sRGBEncoding;
-            const ambient = new THREE.AmbientLight(0xffffff, 0.90);
-            scene.add(ambient);
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.06;
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-            const softEdgeLight = new THREE.DirectionalLight(0xffffff, 0.14);
-            softEdgeLight.position.set(5, 8, 7);
-            scene.add(softEdgeLight);
+            const envTex = buildStudioEnvMap(renderer);
+            if (envTex) scene.environment = envTex;
+
+            // ระบบแสงสตูดิโอ 3 ทิศทาง + แสงสะท้อนโดม (มิติลึก เงาจริง นุ่มนวล สีไม่เพี้ยน)
+            const hemiLight = new THREE.HemisphereLight(0xf1f5ff, 0x111827, 0.62);
+            hemiLight.position.set(0, 12, 0);
+            scene.add(hemiLight);
+
+            studioKeyLight = new THREE.DirectionalLight(0xfffaf0, 0.96);
+            studioKeyLight.position.set(5.2, 9.6, 6.4);
+            studioKeyLight.castShadow = true;
+            studioKeyLight.shadow.mapSize.width = 2048;
+            studioKeyLight.shadow.mapSize.height = 2048;
+            studioKeyLight.shadow.camera.near = 2;
+            studioKeyLight.shadow.camera.far = 26;
+            const sc = 3.8;
+            studioKeyLight.shadow.camera.left = -sc;
+            studioKeyLight.shadow.camera.right = sc;
+            studioKeyLight.shadow.camera.top = sc;
+            studioKeyLight.shadow.camera.bottom = -sc;
+            studioKeyLight.shadow.bias = -0.00045;
+            studioKeyLight.shadow.radius = 4.2;
+            scene.add(studioKeyLight);
+
+            studioRimLight = new THREE.DirectionalLight(0x93c5fd, 0.48);
+            studioRimLight.position.set(-6.5, 4.8, -6.2);
+            scene.add(studioRimLight);
+
+            const warmFillLight = new THREE.DirectionalLight(0xfde68a, 0.26);
+            warmFillLight.position.set(-4.8, -3.5, 5.2);
+            scene.add(warmFillLight);
+
+            // พื้นสตูดิโอรับเงานุ่มแบบเรียลไทม์ใต้ลูกบาศก์
+            const shadowFloorGeo = new THREE.PlaneGeometry(14, 14);
+            const shadowFloorMat = new THREE.ShadowMaterial({ opacity: 0.44 });
+            const shadowFloor = new THREE.Mesh(shadowFloorGeo, shadowFloorMat);
+            shadowFloor.rotation.x = -Math.PI / 2;
+            shadowFloor.position.y = -2.38;
+            shadowFloor.receiveShadow = true;
+            scene.add(shadowFloor);
+
+            // วงแสงสะท้อนพื้น Obsidian Studio อ่อนๆ ใต้ลูกบาศก์เพิ่มความหรูหรา
+            const glowCanvas = document.createElement('canvas');
+            glowCanvas.width = 256; glowCanvas.height = 256;
+            const gctx = glowCanvas.getContext('2d');
+            if (gctx) {
+                const rad = gctx.createRadialGradient(128, 128, 12, 128, 128, 126);
+                rad.addColorStop(0, 'rgba(99, 102, 241, 0.20)');
+                rad.addColorStop(0.45, 'rgba(56, 189, 248, 0.08)');
+                rad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                gctx.fillStyle = rad;
+                gctx.fillRect(0, 0, 256, 256);
+                const glowTex = new THREE.CanvasTexture(glowCanvas);
+                const glowDisc = new THREE.Mesh(
+                    new THREE.PlaneGeometry(6.8, 6.8),
+                    new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false })
+                );
+                glowDisc.rotation.x = -Math.PI / 2;
+                glowDisc.position.y = -2.39;
+                scene.add(glowDisc);
+            }
 
             // ตั้งค่าเริ่มต้น Quaternion กล้อง
             camQuat = sphericalToQuat(camTheta, camPhi);
@@ -1467,8 +1600,15 @@
             errorCornerGroup = new THREE.Group();
             scene.add(errorCornerGroup);
 
-            // แคชวัสดุและเรขาคณิตที่ใช้ซ้ำ
-            blackBodyMat = new THREE.MeshLambertMaterial({ color: 0x090d16 });
+            // แคชวัสดุและเรขาคณิตที่ใช้ซ้ำ (บอดี้พลาสติก ABS คาร์บอนดำเคลือบเงาบางๆ สมจริง)
+            blackBodyMat = new THREE.MeshPhysicalMaterial({
+                color: 0x0d121d,
+                roughness: 0.34,
+                metalness: 0.08,
+                clearcoat: 0.52,
+                clearcoatRoughness: 0.24,
+                envMapIntensity: 0.65
+            });
             arrowShaftGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.72, 12);
             arrowHeadGeo = new THREE.ConeGeometry(0.20, 0.36, 14);
             arrowMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
@@ -1510,10 +1650,23 @@
             const boxSize = spacing * 0.935;
             const tileOff = spacing * 0.472;
 
-            // โครงสร้าง Speedcube สมจริงปรับสเกลอัตโนมัติตามขนาด 2x2 – 6x6 (คงขนาดรวม 3.0 หน่วยเท่ากันทุกขนาด)
-            const boxGeo = new THREE.BoxGeometry(boxSize, boxSize, boxSize);
+            // แกนแม่เหล็กทรงกลมโลหะด้านในลูกบาศก์ (เห็นโครงสร้าง Speedcube สมจริงขณะบิดหมุนที่มุม 45°)
+            const coreRadius = Math.max(0.55, 1.28 - n * 0.08);
+            const coreMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(coreRadius, 24, 24),
+                new THREE.MeshStandardMaterial({
+                    color: 0x161f30,
+                    metalness: 0.78,
+                    roughness: 0.26,
+                    envMapIntensity: 0.85
+                })
+            );
+            cubeGroup.add(coreMesh);
+
+            // โครงสร้าง Speedcube ขอบโค้งมนสมจริงปรับสเกลอัตโนมัติตามขนาด 2x2 – 6x6 (คงขนาดรวม 3.0 หน่วย)
+            const boxGeo = createRoundedCubieGeometry(boxSize, boxSize * 0.115, n >= 5 ? 2 : 3);
             const tileShape = new THREE.Shape();
-            const ts = spacing * 0.39, tr = spacing * 0.085;
+            const ts = spacing * 0.388, tr = spacing * 0.095;
             tileShape.moveTo(-ts + tr, -ts);
             tileShape.lineTo(ts - tr, -ts);
             tileShape.quadraticCurveTo(ts, -ts, ts, -ts + tr);
@@ -1525,11 +1678,12 @@
             tileShape.quadraticCurveTo(-ts, -ts, -ts + tr, -ts);
 
             const bevelTileGeo = new THREE.ExtrudeGeometry(tileShape, {
-                depth: spacing * 0.022,
+                depth: spacing * 0.020,
                 bevelEnabled: true,
-                bevelThickness: spacing * 0.015,
-                bevelSize: spacing * 0.017,
-                bevelSegments: n >= 5 ? 1 : 2
+                bevelThickness: spacing * 0.018,
+                bevelSize: spacing * 0.020,
+                bevelSegments: n >= 5 ? 2 : 4,
+                curveSegments: n >= 5 ? 4 : 8
             });
             bevelTileGeo.center();
 
@@ -1572,8 +1726,10 @@
                         );
 
                         const tileMats = faceColors.map(col => col ? getPBRTileMaterial(col).clone() : blackBodyMat);
-                        const mesh = new THREE.Mesh(boxGeo, bodyMats);
+                        const mesh = new THREE.Mesh(boxGeo, blackBodyMat);
                         mesh.position.set(gx * spacing, gy * spacing, gz * spacing);
+                        mesh.castShadow = true;
+                        mesh.receiveShadow = n <= 4;
 
                         const tileMeshes = new Array(6).fill(null);
                         const labelMeshes = new Array(6).fill(null);
@@ -1584,6 +1740,8 @@
                             const tMesh = new THREE.Mesh(bevelTileGeo, tileMats[fi]);
                             tMesh.position.set(tf.pos[0], tf.pos[1], tf.pos[2]);
                             tMesh.rotation.set(tf.rot[0], tf.rot[1], tf.rot[2]);
+                            tMesh.castShadow = n <= 4;
+                            tMesh.receiveShadow = n <= 4;
                             tMesh.userData = { parentCubie: mesh, matIndex: fi };
                             mesh.add(tMesh);
                             tileMeshes[fi] = tMesh;
@@ -5505,7 +5663,7 @@
         }
 
         /* =====================================================================
-           10.6 GOD-MODE HYPER-OPTIMAL SOLVER ENGINE (PRO v4.0 — เร็วกว่าเซียน!)
+           10.6 GOD-MODE HYPER-OPTIMAL SOLVER ENGINE (PRO v4.1 — เร็วกว่าเซียน!)
            - 3×3: 6-Axis Symmetry Kociemba (U-D, R-L, F-B × Forward/Inverse) Native HTM ≤ 20 ขั้น
            - 2×2: Exact Optimal Bidirectional BFS (≤ 11 HTM ใน < 15ms)
            - 4×4–6×6: Axis-Aware Parallel-Slice Commutator Optimizer + 180° Compression
@@ -6917,7 +7075,7 @@
             if (currentAnim) {
                 const elapsed = now - currentAnim.startTime;
                 const t = Math.min(1, elapsed / currentAnim.duration);
-                const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+                const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
                 pivotGroup.rotation[currentAnim.def.axis] = currentAnim.targetAngle * eased;
                 if (t >= 1) finishCurrentAnimation();
             }
