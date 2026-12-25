@@ -220,7 +220,7 @@
                             รูบิค 3D ฝึกแก้สำหรับเด็ก
                         </h1>
                         <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[10px] font-extrabold tracking-wide shadow-sm">
-                            PRO v3.1
+                            PRO v3.2
                         </span>
                     </div>
                     <p class="text-xs text-slate-500">รองรับ 2×2, 3×3, 4×4, 5×5, 6×6 • ปัดหมุนได้ทุกแถว 120 FPS พร้อมโหมดเซียน!</p>
@@ -258,19 +258,34 @@
             </div>
         </header>
 
-        <!-- แถบเลือกขนาดรูบิค 2x2 / 3x3 / 4x4 / 5x5 / 6x6 -->
-        <div class="bg-white/90 backdrop-blur-md rounded-2xl px-3 py-2 shadow-sm border-2 border-indigo-100 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
-                <span>🧩</span>
-                <span>ขนาดรูบิค 3D:</span>
-                <span id="cube-size-summary" class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px]">3×3 มาตรฐาน (ครบทุกโหมด)</span>
+        <!-- แถบเลือกรูบิค 15 แบบ (2×2–7×7 + Mirror เงิน/ทอง + Void + Carbon + Supercube + Cuboid 4 แบบ) -->
+        <div class="bg-white/90 backdrop-blur-md rounded-2xl px-3 py-2 shadow-sm border-2 border-indigo-100 flex flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
+                    <span>🧩</span>
+                    <span>รูบิค 3D (15 แบบ):</span>
+                    <span id="cube-size-summary" class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px]">3×3 มาตรฐาน (ครบทุกโหมด)</span>
+                </div>
+                <div class="flex items-center gap-1 flex-wrap" id="cube-size-selector">
+                    <button onclick="setCubeVariant('2x2')" data-variant="2x2" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">2×2</button>
+                    <button onclick="setCubeVariant('3x3')" data-variant="3x3" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-xs font-extrabold bg-indigo-600 text-white border border-indigo-700 shadow-sm">3×3</button>
+                    <button onclick="setCubeVariant('4x4')" data-variant="4x4" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">4×4</button>
+                    <button onclick="setCubeVariant('5x5')" data-variant="5x5" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">5×5</button>
+                    <button onclick="setCubeVariant('6x6')" data-variant="6x6" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">6×6</button>
+                    <button onclick="setCubeVariant('7x7')" data-variant="7x7" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">7×7</button>
+                </div>
             </div>
-            <div class="flex items-center gap-1.5 flex-wrap" id="cube-size-selector">
-                <button onclick="setCubeSize(2)" data-csize="2" class="csize-btn btn-game px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">2×2</button>
-                <button onclick="setCubeSize(3)" data-csize="3" class="csize-btn btn-game px-3 py-1 rounded-xl text-xs font-extrabold bg-indigo-600 text-white border border-indigo-700 shadow-sm">3×3</button>
-                <button onclick="setCubeSize(4)" data-csize="4" class="csize-btn btn-game px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">4×4</button>
-                <button onclick="setCubeSize(5)" data-csize="5" class="csize-btn btn-game px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">5×5</button>
-                <button onclick="setCubeSize(6)" data-csize="6" class="csize-btn btn-game px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">6×6</button>
+            <div class="flex items-center gap-1.5 flex-wrap pt-1 border-t border-indigo-50" id="cube-variant-selector">
+                <span class="text-[11px] font-bold text-slate-500 mr-0.5">✨ แบบพิเศษ:</span>
+                <button onclick="setCubeVariant('mirror_silver')" data-variant="mirror_silver" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">🪞 Mirror เงิน</button>
+                <button onclick="setCubeVariant('mirror_gold')" data-variant="mirror_gold" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">🏆 Mirror ทอง</button>
+                <button onclick="setCubeVariant('void_3x3')" data-variant="void_3x3" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">🕳️ Void กลวง</button>
+                <button onclick="setCubeVariant('carbon_3x3')" data-variant="carbon_3x3" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">🖤 Carbon 3×3</button>
+                <button onclick="setCubeVariant('super_3x3')" data-variant="super_3x3" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">🧭 เข็มทิศ 3×3</button>
+                <button onclick="setCubeVariant('floppy_133')" data-variant="floppy_133" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">💿 Floppy 1×3×3</button>
+                <button onclick="setCubeVariant('domino_233')" data-variant="domino_233" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">🁣 Domino 2×3×3</button>
+                <button onclick="setCubeVariant('tower_223')" data-variant="tower_223" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">🗼 Tower 2×2×3</button>
+                <button onclick="setCubeVariant('cuboid_334')" data-variant="cuboid_334" class="csize-btn btn-game px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200">🧱 Cuboid 3×3×4</button>
             </div>
         </div>
 
@@ -963,21 +978,75 @@
         const OUTER_MOVES = ['U', "U'", 'D', "D'", 'F', "F'", 'B', "B'", 'R', "R'", 'L', "L'"];
         let cubeSize = 3; // รองรับ 2, 3, 4, 5, 6
 
+        // คลังรูบิค 3D ทั้งหมด 15 แบบ (5 ขนาดเดิม + 10 แบบใหม่ครบทั้ง Big Cube, Mirror, Void, Carbon, Supercube และ Cuboid)
+        const PUZZLE_VARIANTS = {
+            '2x2':           { id: '2x2',           name: '2×2 พ็อกเก็ต',          nx: 2, ny: 2, nz: 2, style: 'classic',       desc: '2×2 พ็อกเก็ต (2 ชั้น เล่นง่าย ลื่น 120 FPS)' },
+            '3x3':           { id: '3x3',           name: '3×3 มาตรฐาน',           nx: 3, ny: 3, nz: 3, style: 'classic',       desc: '3×3 มาตรฐาน (ครบทุกโหมด: พื้นฐาน Step 1–7, เหนือเซียน, กล้องสแกน)' },
+            '4x4':           { id: '4x4',           name: '4×4 รีเวนจ์',           nx: 4, ny: 4, nz: 4, style: 'classic',       desc: '4×4 รีเวนจ์ (4 ชั้น บิดชั้นใน 2R/2U/2F ได้ครบ)' },
+            '5x5':           { id: '5x5',           name: '5×5 โปรเฟสเซอร์',       nx: 5, ny: 5, nz: 5, style: 'classic',       desc: '5×5 โปรเฟสเซอร์ (5 ชั้น ลื่นไหล 120 FPS)' },
+            '6x6':           { id: '6x6',           name: '6×6 มาสเตอร์',          nx: 6, ny: 6, nz: 6, style: 'classic',       desc: '6×6 มาสเตอร์ (6 ชั้น 152 ชิ้น 120 FPS)' },
+            '7x7':           { id: '7x7',           name: '7×7 วี-คิวบ์',          nx: 7, ny: 7, nz: 7, style: 'classic',       desc: '7×7 V-Cube บิ๊กคิวบ์ระดับโลก (7 ชั้น 218 ชิ้น ลื่น 120 FPS)' },
+            'mirror_silver': { id: 'mirror_silver', name: 'Mirror 3×3 เงิน',       nx: 3, ny: 3, nz: 3, style: 'mirror_silver', desc: 'Mirror Cube เงิน (ทรงอสมมาตร แก้ด้วยรูปทรงแทนสี! รองรับ Kociemba)' },
+            'mirror_gold':   { id: 'mirror_gold',   name: 'Mirror 3×3 ทอง',        nx: 3, ny: 3, nz: 3, style: 'mirror_gold',   desc: 'Mirror Cube ทอง (ทรงอสมมาตรสีทองหรู แก้ด้วยรูปทรง! รองรับ Kociemba)' },
+            'void_3x3':      { id: 'void_3x3',      name: 'Void Cube 3×3',         nx: 3, ny: 3, nz: 3, style: 'void',          desc: 'Void Cube 3×3 (รูบิคกลวงไร้จุดกึ่งกลาง ทะลุทั้ง 3 แกน!)' },
+            'carbon_3x3':    { id: 'carbon_3x3',    name: 'Carbon Fiber 3×3',      nx: 3, ny: 3, nz: 3, style: 'carbon',        desc: 'Carbon Fiber 3×3 (ลายคาร์บอนดำดุดัน ขอบสีสดชัดเจน ครบทุกโหมด 3×3)' },
+            'super_3x3':     { id: 'super_3x3',     name: 'เข็มทิศ 3×3',           nx: 3, ny: 3, nz: 3, style: 'super',         desc: 'Supercube 3×3 เข็มทิศ (มีลูกศร ▲ กำกับทิศทุกหน้า ครบทุกโหมด 3×3)' },
+            'floppy_133':    { id: 'floppy_133',    name: 'Floppy 1×3×3',          nx: 3, ny: 1, nz: 3, style: 'cuboid',        desc: 'Floppy Cube 1×3×3 (รูบิคแบน 1 ชั้น ด้านข้างพลิก 180° เล่นเพลิน!)' },
+            'domino_233':    { id: 'domino_233',    name: 'Domino 2×3×3',          nx: 3, ny: 2, nz: 3, style: 'cuboid',        desc: 'Domino Cube 2×3×3 (รูบิคโดมิโน 2 ชั้น บน-ล่างหมุน 90° ข้างพลิก 180°)' },
+            'tower_223':     { id: 'tower_223',     name: 'Tower 2×2×3',           nx: 2, ny: 3, nz: 2, style: 'cuboid',        desc: 'Tower Cube 2×2×3 (รูบิคหอคอย 3 ชั้น แนวนอน 90° ด้านข้างพลิก 180°)' },
+            'cuboid_334':    { id: 'cuboid_334',    name: 'Cuboid 3×3×4',          nx: 3, ny: 4, nz: 3, style: 'cuboid',        desc: 'Cuboid 3×3×4 (คิวบอยด์โปร 4 ชั้น แนวนอน 90° ด้านข้างพลิก 180°)' }
+        };
+
+        let activeVariant = '3x3';
+        let curNx = 3, curNy = 3, curNz = 3;
+        const MIRROR_WIDTHS = [0.60, 1.00, 1.40];
+        const MIRROR_CENTERS = [-0.80, 0.00, 1.20];
+
+        function getActiveVariantCfg() {
+            return PUZZLE_VARIANTS[activeVariant] || PUZZLE_VARIANTS['3x3'];
+        }
+
+        function isStandard3x3Compatible() {
+            const v = getActiveVariantCfg();
+            return v.nx === 3 && v.ny === 3 && v.nz === 3 && v.style !== 'void';
+        }
+
+        function getAxisDim(axis) {
+            return axis === 'x' ? curNx : axis === 'y' ? curNy : curNz;
+        }
+
+        function getAxisRequiredTurns(axis) {
+            if (axis === 'x') return curNy === curNz ? 1 : 2;
+            if (axis === 'y') return curNx === curNz ? 1 : 2;
+            return curNx === curNy ? 1 : 2;
+        }
+
         function snapGridCoord(val, n = cubeSize) {
-            if (n % 2 === 1) return Math.round(val);
-            return Math.round(val - 0.5) + 0.5;
+            if (n <= 1) return 0;
+            const half = (n - 1) / 2;
+            const snapped = Math.round(val + half) - half;
+            return Math.max(-half, Math.min(half, snapped));
         }
 
         function getCubeSpacing(n = cubeSize) {
-            return 3.0 / n;
+            const maxDim = Math.max(curNx, curNy, curNz, n || 3);
+            return 3.0 / maxDim;
         }
 
-        // แปลง (axis, layerVal, dir) ของรูบิคขนาด N×N×N เป็นรหัสท่ามาตรฐาน WCA (เช่น R, 2R, 3R, L, 2L, M, E, S)
-        function encodeLayerMove(axis, layerVal, dir, n = cubeSize) {
-            const half = (n - 1) / 2;
-            const lv = snapGridCoord(layerVal, n);
+        // แปลง (axis, layerVal, dir) ของรูบิคทุกแบบ (2×2–7×7, Mirror, Void, Carbon, Cuboid) เป็นรหัสท่ามาตรฐาน
+        function encodeLayerMove(axis, layerVal, dir, nOverride = null) {
+            const dim = nOverride || getAxisDim(axis);
+            const half = (dim - 1) / 2;
+            const lv = snapGridCoord(layerVal, dim);
+            const reqTurns = nOverride ? 1 : getAxisRequiredTurns(axis);
 
-            if (n === 3) {
+            if (dim === 1) {
+                // ชั้นเดียว (เช่น Floppy 1×3×3 แกน Y): หมุนทั้งแผ่น U / U'
+                if (axis === 'y') return dir < 0 ? 'U' : "U'";
+                return null;
+            }
+
+            if (dim === 3 && reqTurns === 1) {
                 const found = Object.keys(MOVE_DEFS).find(k => {
                     const d = MOVE_DEFS[k];
                     return d.axis === axis && d.layer === lv && d.dir === dir;
@@ -985,16 +1054,16 @@
                 if (found) return found;
             }
 
-            // แถวกลางเป๊ะ (สำหรับคี่ เช่น 3x3, 5x5)
-            if (n % 2 === 1 && lv === 0) {
-                if (axis === 'x') return dir > 0 ? 'M' : "M'";
-                if (axis === 'y') return dir > 0 ? 'E' : "E'";
-                return dir < 0 ? 'S' : "S'";
+            // แถวกลางเป๊ะ (สำหรับคี่ เช่น 3x3, 5x5, 7x7, Tower 2x2x3)
+            if (dim % 2 === 1 && lv === 0) {
+                if (axis === 'x') return reqTurns === 2 ? 'M2' : (dir > 0 ? 'M' : "M'");
+                if (axis === 'y') return reqTurns === 2 ? 'E2' : (dir > 0 ? 'E' : "E'");
+                return reqTurns === 2 ? 'S2' : (dir < 0 ? 'S' : "S'");
             }
 
             // ฝั่งบวก (R, U, F) หรือฝั่งลบ (L, D, B)
             const isPos = lv > 0;
-            const depth = Math.round(half - Math.abs(lv)) + 1; // 1 = ชั้นนอกสุด, 2 = ชั้นในถัดมา, 3 = ชั้นในที่ 3
+            const depth = Math.round(half - Math.abs(lv)) + 1;
             let face = 'R', cwDir = -1;
             if (axis === 'x') {
                 face = isPos ? 'R' : 'L';
@@ -1007,50 +1076,92 @@
                 cwDir = isPos ? -1 : 1;
             }
             const prefix = depth === 1 ? '' : String(depth);
+            if (reqTurns === 2) return prefix + face + '2';
             const prime = (dir === cwDir) ? '' : "'";
             return prefix + face + prime;
         }
 
-        // คืนค่านิยามการหมุนสำหรับรหัสท่าใดๆ บนรูบิคขนาด N×N×N (รองรับทั้งชั้นนอกและชั้นในทุกชั้น)
-        function getMoveDef(moveCode, n = cubeSize) {
+        // คืนค่านิยามการหมุนสำหรับรหัสท่าใดๆ บนรูบิคทุกแบบ (รองรับชั้นนอก ชั้นใน และพลิก 180° บน Cuboid)
+        function getMoveDef(moveCode, nOverride = null) {
             if (!moveCode) return null;
-            if (n === 3 && MOVE_DEFS[moveCode]) return MOVE_DEFS[moveCode];
+            const str = String(moveCode);
 
-            const half = (n - 1) / 2;
-            if (MOVE_DEFS[moveCode] && (moveCode[0] === 'M' || moveCode[0] === 'E' || moveCode[0] === 'S')) {
-                return MOVE_DEFS[moveCode];
+            // แถวกลาง M/E/S รวม M2/E2/S2
+            const midMatch = str.match(/^([MES])('?|2)$/);
+            if (midMatch) {
+                const base = MOVE_DEFS[midMatch[1]];
+                if (!base) return null;
+                const reqT = nOverride ? 1 : getAxisRequiredTurns(base.axis);
+                const isDbl = midMatch[2] === '2' || reqT === 2;
+                if (isDbl) {
+                    return { axis: base.axis, layer: 0, dir: base.dir, turns: 2, inverse: midMatch[1] + '2', desc: `พลิกคู่ 180° — ${base.desc}` };
+                }
+                return MOVE_DEFS[str] || base;
             }
 
-            const m = String(moveCode).match(/^([2-9]?)([UDFBRL])('?)$/);
-            if (!m) return MOVE_DEFS[moveCode] || null;
+            const m = str.match(/^([2-9]?)([UDFBRL])('?|2)$/);
+            if (!m) return MOVE_DEFS[str] || null;
             const depth = m[1] ? parseInt(m[1], 10) : 1;
             const face = m[2];
-            const isPrime = m[3] === "'";
+            const mod = m[3];
             const base = MOVE_DEFS[face];
             if (!base) return null;
 
+            const dim = nOverride || getAxisDim(base.axis);
+            const half = (dim - 1) / 2;
+            const reqT = nOverride ? 1 : getAxisRequiredTurns(base.axis);
+            const isDouble = mod === '2' || reqT === 2;
+            const isPrime = mod === "'";
             const sign = Math.sign(base.layer);
-            const layer = snapGridCoord(sign * (half - (depth - 1)), n);
+            const layer = dim === 1 ? 0 : snapGridCoord(sign * (half - (depth - 1)), dim);
             const dir = isPrime ? -base.dir : base.dir;
-            const inverse = (depth === 1 ? '' : String(depth)) + face + (isPrime ? '' : "'");
+            const turns = isDouble ? 2 : 1;
+            const prefix = depth === 1 ? '' : String(depth);
+            const inverse = isDouble ? (prefix + face + '2') : (prefix + face + (isPrime ? '' : "'"));
             const baseDesc = (MOVE_DEFS[face + (isPrime ? "'" : '')] || base).desc;
-            const desc = depth === 1 ? baseDesc : `ชั้นในที่ ${depth} — ${baseDesc}`;
+            const desc = isDouble
+                ? (depth === 1 ? `พลิกคู่ 180° — ${baseDesc}` : `ชั้นในที่ ${depth} พลิกคู่ 180° — ${baseDesc}`)
+                : (depth === 1 ? baseDesc : `ชั้นในที่ ${depth} — ${baseDesc}`);
 
-            return { axis: base.axis, layer, dir, inverse, desc };
+            return { axis: base.axis, layer, dir, turns, inverse, desc };
         }
 
-        function getInverseMove(moveCode, n = cubeSize) {
-            const d = getMoveDef(moveCode, n);
+        function getInverseMove(moveCode, nOverride = null) {
+            const d = getMoveDef(moveCode, nOverride);
             return d ? d.inverse : moveCode;
         }
 
-        function getMoveDesc(moveCode, n = cubeSize) {
-            const d = getMoveDef(moveCode, n);
+        function getMoveDesc(moveCode, nOverride = null) {
+            const d = getMoveDef(moveCode, nOverride);
             return d ? d.desc : moveCode;
         }
 
-        // คืนรายการท่าทั้งหมดของขนาด N×N×N สำหรับใช้สุ่มสี (Scramble)
-        function getAllScrambleMoves(n = cubeSize) {
+        // คืนรายการท่าทั้งหมดของรูบิคปัจจุบันสำหรับใช้สุ่มสี (Scramble)
+        function getAllScrambleMoves() {
+            const v = getActiveVariantCfg();
+            if (v.style === 'cuboid') {
+                const list = [];
+                // แกน Y (U/D และชั้นใน)
+                if (v.ny === 1) {
+                    list.push('U', "U'");
+                } else {
+                    const yT = getAxisRequiredTurns('y');
+                    if (yT === 2) list.push('U2', 'D2');
+                    else list.push('U', "U'", 'D', "D'");
+                    if (v.ny === 3) list.push('E', "E'");
+                    if (v.ny === 4) list.push('2U', "2U'", '2D', "2D'");
+                }
+                // แกน X (R/L)
+                const xT = getAxisRequiredTurns('x');
+                if (xT === 2) list.push('R2', 'L2');
+                else list.push('R', "R'", 'L', "L'");
+                // แกน Z (F/B)
+                const zT = getAxisRequiredTurns('z');
+                if (zT === 2) list.push('F2', 'B2');
+                else list.push('F', "F'", 'B', "B'");
+                return list;
+            }
+            const n = v.nx;
             if (n === 2) return ['U', "U'", 'R', "R'", 'F', "F'"];
             if (n === 3) return OUTER_MOVES.slice();
             const list = OUTER_MOVES.slice();
@@ -1058,7 +1169,6 @@
             const faces = ['U', 'D', 'F', 'B', 'R', 'L'];
             for (let d = 2; d <= maxDepth; d++) {
                 for (const f of faces) {
-                    // บนเลขคู่ (4x4, 6x6) ชั้นในสุด depth = n/2 ซ้ายกับขวาคือคนละชั้นทั้งหมด
                     list.push(`${d}${f}`, `${d}${f}'`);
                 }
             }
@@ -1239,6 +1349,71 @@
             });
             pbrTileMatCache[colorKey] = mat;
             return mat;
+        }
+
+        let carbonTileMatCache = {};
+        let mirrorTileMatCache = {};
+
+        function getVariantTileMaterial(colorKey, style) {
+            if (style === 'mirror_silver' || style === 'mirror_gold') {
+                const key = style + '_' + colorKey;
+                if (mirrorTileMatCache[key]) return mirrorTileMatCache[key];
+                const isGold = style === 'mirror_gold';
+                const c = document.createElement('canvas');
+                c.width = 128; c.height = 128;
+                const ctx = c.getContext('2d');
+                // ลายปัดเสี้ยนโลหะแบบแมตต์ซาตินไร้แสงจ้า (แยกขอบชัดทุกชิ้น)
+                const grad = ctx.createLinearGradient(0, 0, 128, 128);
+                if (isGold) {
+                    grad.addColorStop(0, '#facc15');
+                    grad.addColorStop(0.5, '#eab308');
+                    grad.addColorStop(1, '#ca8a04');
+                } else {
+                    grad.addColorStop(0, '#e2e8f0');
+                    grad.addColorStop(0.5, '#cbd5e1');
+                    grad.addColorStop(1, '#94a3b8');
+                }
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 128, 128);
+                ctx.strokeStyle = isGold ? 'rgba(113,63,18,0.28)' : 'rgba(30,41,59,0.26)';
+                ctx.lineWidth = 2;
+                for (let y = 8; y < 128; y += 8) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke();
+                }
+                ctx.strokeStyle = isGold ? '#713f12' : '#334155';
+                ctx.lineWidth = 8;
+                ctx.strokeRect(4, 4, 120, 120);
+                const tex = new THREE.CanvasTexture(c);
+                const mat = new THREE.MeshLambertMaterial({ map: tex });
+                mirrorTileMatCache[key] = mat;
+                return mat;
+            }
+            if (style === 'carbon') {
+                if (carbonTileMatCache[colorKey]) return carbonTileMatCache[colorKey];
+                const cfg = COLORS[colorKey] || COLORS.X;
+                const c = document.createElement('canvas');
+                c.width = 128; c.height = 128;
+                const ctx = c.getContext('2d');
+                // ขอบสีสดชัดรอบนอก + ลายถักคาร์บอนไฟเบอร์ดำตรงกลาง
+                ctx.fillStyle = cfg.hex;
+                ctx.fillRect(0, 0, 128, 128);
+                ctx.fillStyle = '#111827';
+                ctx.fillRect(16, 16, 96, 96);
+                ctx.fillStyle = '#1f2937';
+                for (let y = 16; y < 112; y += 12) {
+                    for (let x = 16; x < 112; x += 12) {
+                        if (((x + y) / 12) % 2 === 0) ctx.fillRect(x, y, 6, 6);
+                    }
+                }
+                ctx.strokeStyle = cfg.hex;
+                ctx.lineWidth = 4;
+                ctx.strokeRect(18, 18, 92, 92);
+                const tex = new THREE.CanvasTexture(c);
+                const mat = new THREE.MeshLambertMaterial({ map: tex });
+                carbonTileMatCache[colorKey] = mat;
+                return mat;
+            }
+            return getPBRTileMaterial(colorKey);
         }
 
         function getCenterLabelMaterial(colorKey, labelChar) {
@@ -1441,14 +1616,23 @@
             }
             cubies = [];
 
-            const n = cubeSize;
-            const half = (n - 1) / 2;
-            const spacing = getCubeSpacing(n);
+            const v = getActiveVariantCfg();
+            curNx = v.nx; curNy = v.ny; curNz = v.nz;
+            const maxDim = Math.max(curNx, curNy, curNz);
+            const spacing = 3.0 / maxDim;
+            const halfX = (curNx - 1) / 2;
+            const halfY = (curNy - 1) / 2;
+            const halfZ = (curNz - 1) / 2;
+            const isMirror = (v.style === 'mirror_silver' || v.style === 'mirror_gold');
+            const isVoid = (v.style === 'void');
+            const isCarbon = (v.style === 'carbon');
+            const isSuper = (v.style === 'super');
+
             const boxSize = spacing * 0.935;
             const tileOff = spacing * 0.472;
+            const stdBoxGeo = new THREE.BoxGeometry(boxSize, boxSize, boxSize);
 
-            // โครงสร้าง Speedcube สมจริงปรับสเกลอัตโนมัติตามขนาด 2x2 – 6x6 (คงขนาดรวม 3.0 หน่วยเท่ากันทุกขนาด)
-            const boxGeo = new THREE.BoxGeometry(boxSize, boxSize, boxSize);
+            // รูปทรงแผ่นสีขอบมนสำหรับโหมดปกติ / Void / Cuboid / 7×7
             const tileShape = new THREE.Shape();
             const ts = spacing * 0.39, tr = spacing * 0.085;
             tileShape.moveTo(-ts + tr, -ts);
@@ -1466,69 +1650,107 @@
                 bevelEnabled: true,
                 bevelThickness: spacing * 0.015,
                 bevelSize: spacing * 0.017,
-                bevelSegments: n >= 5 ? 1 : 2
+                bevelSegments: maxDim >= 5 ? 1 : 2
             });
             bevelTileGeo.center();
 
-            const tileTransforms = [
-                { pos: [ tileOff, 0, 0], rot: [0,  Math.PI / 2, 0] }, // 0: +x R
-                { pos: [-tileOff, 0, 0], rot: [0, -Math.PI / 2, 0] }, // 1: -x L
-                { pos: [0,  tileOff, 0], rot: [-Math.PI / 2, 0, 0] }, // 2: +y U
-                { pos: [0, -tileOff, 0], rot: [ Math.PI / 2, 0, 0] }, // 3: -y D
-                { pos: [0, 0,  tileOff], rot: [0, 0, 0] },            // 4: +z F
-                { pos: [0, 0, -tileOff], rot: [0, Math.PI, 0] }       // 5: -z B
-            ];
+            const carbonTileGeo = new THREE.PlaneGeometry(spacing * 0.84, spacing * 0.84);
             const labelGeo = new THREE.PlaneGeometry(spacing * 0.56, spacing * 0.56);
             const bodyMats = [blackBodyMat, blackBodyMat, blackBodyMat, blackBodyMat, blackBodyMat, blackBodyMat];
 
-            for (let ix = 0; ix < n; ix++) {
-                for (let iy = 0; iy < n; iy++) {
-                    for (let iz = 0; iz < n; iz++) {
-                        // ข้ามชิ้นที่อยู่ด้านในแกนกลาง (ประหยัด GPU ให้ 5x5 และ 6x6 ลื่น 120 FPS!)
-                        const isSurface = (ix === 0 || ix === n - 1 || iy === 0 || iy === n - 1 || iz === 0 || iz === n - 1);
+            for (let ix = 0; ix < curNx; ix++) {
+                for (let iy = 0; iy < curNy; iy++) {
+                    for (let iz = 0; iz < curNz; iz++) {
+                        // ข้ามชิ้นด้านในแกนกลาง (ให้ 5x5, 6x6, 7x7 ลื่น 120 FPS!)
+                        const isSurface = (ix === 0 || ix === curNx - 1 || iy === 0 || iy === curNy - 1 || iz === 0 || iz === curNz - 1);
                         if (!isSurface) continue;
 
-                        const gx = snapGridCoord(ix - half, n);
-                        const gy = snapGridCoord(iy - half, n);
-                        const gz = snapGridCoord(iz - half, n);
+                        const gx = snapGridCoord(ix - halfX, curNx);
+                        const gy = snapGridCoord(iy - halfY, curNy);
+                        const gz = snapGridCoord(iz - halfZ, curNz);
+
+                        // Void Cube 3x3: ถอดชิ้นจุดกึ่งกลางทั้ง 6 ด้านออกให้ทะลุกลวงทั้ง 3 แกน!
+                        if (isVoid && (Math.abs(gx) + Math.abs(gy) + Math.abs(gz) === 1)) {
+                            continue;
+                        }
 
                         const faceColors = [
-                            ix === n - 1 ? 'R' : null, // 0: +x
-                            ix === 0     ? 'L' : null, // 1: -x
-                            iy === n - 1 ? 'U' : null, // 2: +y
-                            iy === 0     ? 'D' : null, // 3: -y
-                            iz === n - 1 ? 'F' : null, // 4: +z
-                            iz === 0     ? 'B' : null  // 5: -z
+                            ix === curNx - 1 ? 'R' : null, // 0: +x
+                            ix === 0         ? 'L' : null, // 1: -x
+                            iy === curNy - 1 ? 'U' : null, // 2: +y
+                            iy === 0         ? 'D' : null, // 3: -y
+                            iz === curNz - 1 ? 'F' : null, // 4: +z
+                            iz === 0         ? 'B' : null  // 5: -z
                         ];
 
-                        // จุดกึ่งกลางหน้า (มีเฉพาะลูกบาศก์เลขคี่ 3x3 และ 5x5)
-                        const isCenter = (n % 2 === 1) && (
-                            (Math.abs(gx) === half && gy === 0 && gz === 0) ||
-                            (Math.abs(gy) === half && gx === 0 && gz === 0) ||
-                            (Math.abs(gz) === half && gx === 0 && gy === 0)
+                        const isCenter = (!isVoid && curNx === curNy && curNy === curNz && curNx % 2 === 1) && (
+                            (Math.abs(gx) === halfX && gy === 0 && gz === 0) ||
+                            (Math.abs(gy) === halfY && gx === 0 && gz === 0) ||
+                            (Math.abs(gz) === halfZ && gx === 0 && gy === 0)
                         );
 
-                        const tileMats = faceColors.map(col => col ? getPBRTileMaterial(col).clone() : blackBodyMat);
-                        const mesh = new THREE.Mesh(boxGeo, bodyMats);
-                        mesh.position.set(gx * spacing, gy * spacing, gz * spacing);
+                        // ขนาดและตำแหน่งชิ้น (Mirror Cube ใช้ความหนาอสมมาตร [0.60, 1.00, 1.40] จริง!)
+                        let wx = boxSize, wy = boxSize, wz = boxSize;
+                        let px = gx * spacing, py = gy * spacing, pz = gz * spacing;
+                        let cGeo = stdBoxGeo;
+
+                        if (isMirror) {
+                            wx = MIRROR_WIDTHS[ix] * 0.94;
+                            wy = MIRROR_WIDTHS[iy] * 0.94;
+                            wz = MIRROR_WIDTHS[iz] * 0.94;
+                            px = MIRROR_CENTERS[ix];
+                            py = MIRROR_CENTERS[iy];
+                            pz = MIRROR_CENTERS[iz];
+                            cGeo = new THREE.BoxGeometry(wx, wy, wz);
+                        }
+
+                        const tileMats = faceColors.map(col => col ? getVariantTileMaterial(col, v.style).clone() : blackBodyMat);
+                        const mesh = new THREE.Mesh(cGeo, bodyMats);
+                        mesh.position.set(px, py, pz);
 
                         const tileMeshes = new Array(6).fill(null);
                         const labelMeshes = new Array(6).fill(null);
 
+                        const tileTransforms = [
+                            { pos: [ wx * 0.506, 0, 0], rot: [0,  Math.PI / 2, 0], tw: wz, th: wy }, // 0: +x R
+                            { pos: [-wx * 0.506, 0, 0], rot: [0, -Math.PI / 2, 0], tw: wz, th: wy }, // 1: -x L
+                            { pos: [0,  wy * 0.506, 0], rot: [-Math.PI / 2, 0, 0], tw: wx, th: wz }, // 2: +y U
+                            { pos: [0, -wy * 0.506, 0], rot: [ Math.PI / 2, 0, 0], tw: wx, th: wz }, // 3: -y D
+                            { pos: [0, 0,  wz * 0.506], rot: [0, 0, 0],            tw: wx, th: wy }, // 4: +z F
+                            { pos: [0, 0, -wz * 0.506], rot: [0, Math.PI, 0],      tw: wx, th: wy }  // 5: -z B
+                        ];
+
                         for (let fi = 0; fi < 6; fi++) {
                             if (!faceColors[fi]) continue;
                             const tf = tileTransforms[fi];
-                            const tMesh = new THREE.Mesh(bevelTileGeo, tileMats[fi]);
-                            tMesh.position.set(tf.pos[0], tf.pos[1], tf.pos[2]);
+                            let tGeo = bevelTileGeo;
+                            if (isMirror) {
+                                tGeo = new THREE.PlaneGeometry(tf.tw * 0.88, tf.th * 0.88);
+                            } else if (isCarbon) {
+                                tGeo = carbonTileGeo;
+                            }
+                            const tMesh = new THREE.Mesh(tGeo, tileMats[fi]);
+                            if (!isMirror && !isCarbon) {
+                                const off = tileOff;
+                                const pMap = [
+                                    [ off, 0, 0], [-off, 0, 0],
+                                    [0,  off, 0], [0, -off, 0],
+                                    [0, 0,  off], [0, 0, -off]
+                                ][fi];
+                                tMesh.position.set(pMap[0], pMap[1], pMap[2]);
+                            } else {
+                                tMesh.position.set(tf.pos[0], tf.pos[1], tf.pos[2]);
+                            }
                             tMesh.rotation.set(tf.rot[0], tf.rot[1], tf.rot[2]);
                             tMesh.userData = { parentCubie: mesh, matIndex: fi };
                             mesh.add(tMesh);
                             tileMeshes[fi] = tMesh;
 
-                            if (isCenter) {
-                                const lbl = showLabels ? COLORS[faceColors[fi]].label : '';
+                            if (isCenter && !isMirror) {
+                                const baseLbl = COLORS[faceColors[fi]].label;
+                                const lbl = isSuper ? ('▲' + baseLbl) : (showLabels ? baseLbl : '');
                                 const lMesh = new THREE.Mesh(labelGeo, getCenterLabelMaterial(faceColors[fi], lbl));
-                                lMesh.position.set(0, 0, spacing * 0.032);
+                                lMesh.position.set(0, 0, isCarbon ? 0.01 : spacing * 0.032);
                                 tMesh.add(lMesh);
                                 labelMeshes[fi] = lMesh;
                             }
@@ -1962,20 +2184,19 @@
             const triggerFaceTwistFromTwoFingers = (hit, dAngle) => {
                 if (!hit || isAnimating) return false;
                 const n = hit.worldNormal;
-                const half = (cubeSize - 1) / 2;
                 const spinDir = dAngle > 0 ? -1 : 1;
-                let rotAxis = 'z', layerVal = half, rotDir = spinDir;
+                let rotAxis = 'z', layerVal = (curNz - 1) / 2, rotDir = spinDir;
                 if (Math.abs(n.x) > 0.5) {
                     rotAxis = 'x';
-                    layerVal = Math.sign(n.x) * half;
+                    layerVal = Math.sign(n.x) * ((curNx - 1) / 2);
                     rotDir = spinDir * Math.sign(n.x);
                 } else if (Math.abs(n.y) > 0.5) {
                     rotAxis = 'y';
-                    layerVal = Math.sign(n.y) * half;
+                    layerVal = Math.sign(n.y) * ((curNy - 1) / 2);
                     rotDir = spinDir * Math.sign(n.y);
                 } else {
                     rotAxis = 'z';
-                    layerVal = Math.sign(n.z) * half;
+                    layerVal = Math.sign(n.z) * ((curNz - 1) / 2);
                     rotDir = spinDir * Math.sign(n.z);
                 }
                 const moveCode = encodeLayerMove(rotAxis, layerVal, rotDir);
@@ -2140,9 +2361,10 @@
             isAnimating = true;
             if (!item.keepHint) clearHintHighlight();
 
-            // รวบรวม cubie ในชั้นที่ต้องการหมุนเข้าสู่ pivotGroup
+            // รวบรวม cubie ในชั้นที่ต้องการหมุนเข้าสู่ pivotGroup (อัปเดต matrixWorld เป็น Identity ก่อน attach เสมอ!)
             pivotGroup.rotation.set(0, 0, 0);
             pivotGroup.position.set(0, 0, 0);
+            pivotGroup.updateMatrixWorld(true);
             const activeCubies = [];
 
             for (const c of cubies) {
@@ -2163,7 +2385,7 @@
                 cubies: activeCubies,
                 startTime: performance.now(),
                 duration: item.duration || animDurationMs,
-                targetAngle: def.dir * (Math.PI / 2),
+                targetAngle: def.dir * (Math.PI / 2) * (def.turns || 1),
                 onComplete: item.onComplete || null
             };
         }
@@ -2175,30 +2397,52 @@
             pivotGroup.rotation[anim.def.axis] = anim.targetAngle;
             pivotGroup.updateMatrixWorld(true);
 
-            // ปลด cubies กลับเข้า cubeGroup และปัดเศษพิกัดให้เป๊ะสำหรับทุกขนาด (2x2 – 6x6)
+            const v = getActiveVariantCfg();
+            const isMirror = (v.style === 'mirror_silver' || v.style === 'mirror_gold');
             const sp = getCubeSpacing(cubeSize);
+            const turns = anim.def.turns || 1;
+            const d = anim.def.dir;
+            const ax = anim.def.axis;
+
             for (const c of anim.cubies) {
                 cubeGroup.attach(c);
-                const nx = snapGridCoord(c.position.x / sp, cubeSize);
-                const ny = snapGridCoord(c.position.y / sp, cubeSize);
-                const nz = snapGridCoord(c.position.z / sp, cubeSize);
-
-                c.position.x = nx * sp;
-                c.position.y = ny * sp;
-                c.position.z = nz * sp;
+                if (isMirror) {
+                    // Mirror Cube: หมุนพิกัดกริด (gx, gy, gz) แบบแม่นยำและคงตำแหน่งอสมมาตรจริง
+                    let gx = c.userData.gx, gy = c.userData.gy, gz = c.userData.gz;
+                    for (let t = 0; t < turns; t++) {
+                        let ngx = gx, ngy = gy, ngz = gz;
+                        if (ax === 'x') { ngy = d > 0 ? -gz : gz; ngz = d > 0 ? gy : -gy; }
+                        else if (ax === 'y') { ngx = d > 0 ? gz : -gz; ngz = d > 0 ? -gx : gx; }
+                        else { ngx = d > 0 ? -gy : gy; ngy = d > 0 ? gx : -gx; }
+                        gx = ngx; gy = ngy; gz = ngz;
+                    }
+                    c.userData.gx = gx;
+                    c.userData.gy = gy;
+                    c.userData.gz = gz;
+                    c.position.x = Math.round(c.position.x * 1000) / 1000;
+                    c.position.y = Math.round(c.position.y * 1000) / 1000;
+                    c.position.z = Math.round(c.position.z * 1000) / 1000;
+                } else {
+                    const nx = snapGridCoord(c.position.x / sp, curNx);
+                    const ny = snapGridCoord(c.position.y / sp, curNy);
+                    const nz = snapGridCoord(c.position.z / sp, curNz);
+                    c.position.x = nx * sp;
+                    c.position.y = ny * sp;
+                    c.position.z = nz * sp;
+                    c.userData.gx = nx;
+                    c.userData.gy = ny;
+                    c.userData.gz = nz;
+                }
 
                 // ปัดมุมหมุนเป็นทวีคูณของ 90 องศา เพื่อไม่ให้เกิดความคลาดเคลื่อนสะสม
                 c.rotation.x = Math.round(c.rotation.x / (Math.PI / 2)) * (Math.PI / 2);
                 c.rotation.y = Math.round(c.rotation.y / (Math.PI / 2)) * (Math.PI / 2);
                 c.rotation.z = Math.round(c.rotation.z / (Math.PI / 2)) * (Math.PI / 2);
-
-                c.userData.gx = nx;
-                c.userData.gy = ny;
-                c.userData.gz = nz;
                 c.updateMatrixWorld(true);
             }
 
             pivotGroup.rotation.set(0, 0, 0);
+            pivotGroup.updateMatrixWorld(true);
             currentAnim = null;
             isAnimating = false;
 
@@ -2331,26 +2575,30 @@
 
         function isVirtualCubeSolved(vCube) {
             if (!vCube || vCube.length === 0) return false;
-            let maxCoord = 0;
+            let maxX = 0, maxY = 0, maxZ = 0;
             for (const c of vCube) {
-                const m = Math.max(Math.abs(c.x), Math.abs(c.y), Math.abs(c.z));
-                if (m > maxCoord) maxCoord = m;
+                if (Math.abs(c.x) > maxX) maxX = Math.abs(c.x);
+                if (Math.abs(c.y) > maxY) maxY = Math.abs(c.y);
+                if (Math.abs(c.z) > maxZ) maxZ = Math.abs(c.z);
             }
-            const n = Math.round(maxCoord * 2 + 1);
-            const expectedCount = n * n;
+            const nx = Math.round(maxX * 2 + 1);
+            const ny = Math.round(maxY * 2 + 1);
+            const nz = Math.round(maxZ * 2 + 1);
+            const isVoidLike = (nx === 3 && ny === 3 && nz === 3 && vCube.length === 20);
+
             const sideChecks = [
-                { axis: 'x', val:  maxCoord, key: '+x' },
-                { axis: 'x', val: -maxCoord, key: '-x' },
-                { axis: 'y', val:  maxCoord, key: '+y' },
-                { axis: 'y', val: -maxCoord, key: '-y' },
-                { axis: 'z', val:  maxCoord, key: '+z' },
-                { axis: 'z', val: -maxCoord, key: '-z' }
+                { axis: 'x', val:  maxX, key: '+x', expected: isVoidLike ? 8 : ny * nz },
+                { axis: 'x', val: -maxX, key: '-x', expected: isVoidLike ? 8 : ny * nz },
+                { axis: 'y', val:  maxY, key: '+y', expected: isVoidLike ? 8 : nx * nz },
+                { axis: 'y', val: -maxY, key: '-y', expected: isVoidLike ? 8 : nx * nz },
+                { axis: 'z', val:  maxZ, key: '+z', expected: isVoidLike ? 8 : nx * ny },
+                { axis: 'z', val: -maxZ, key: '-z', expected: isVoidLike ? 8 : nx * ny }
             ];
             for (const sc of sideChecks) {
                 const stickers = vCube
                     .filter(c => Math.abs(c[sc.axis] - sc.val) < 0.05)
                     .map(c => c.faces[sc.key]);
-                if (stickers.length !== expectedCount) return false;
+                if (stickers.length !== sc.expected) return false;
                 const first = stickers[0];
                 if (!first || first === 'X') return false;
                 if (!stickers.every(col => col === first)) return false;
@@ -2474,10 +2722,10 @@
             const chosen = [];
             let prevBase = '';
             for (let i = 0; i < steps; i++) {
-                const candidates = pool.filter(m => m.replace("'", '') !== prevBase);
+                const candidates = pool.filter(m => m.replace(/['2]$/g, '') !== prevBase);
                 const pick = candidates[Math.floor(Math.random() * candidates.length)];
                 chosen.push(pick);
-                prevBase = pick.replace("'", '');
+                prevBase = pick.replace(/['2]$/g, '');
             }
 
             // ใส่ลำดับคำเฉลยย้อนกลับ
@@ -6951,8 +7199,8 @@
             6: '6×6 มาสเตอร์ (6 ชั้น 152 ชิ้น 120 FPS)'
         };
 
-        function setCubeSize(newSize) {
-            const n = Math.max(2, Math.min(6, parseInt(newSize, 10) || 3));
+        function setCubeVariant(variantId) {
+            const cfg = PUZZLE_VARIANTS[variantId] || PUZZLE_VARIANTS['3x3'];
             if (isAnimating) return;
             if (isAutoSolving) stopAutoSolve();
             if (activeDrill) exitDrillMode(true);
@@ -6962,7 +7210,12 @@
             clearErrorCornerHighlights();
             closeCornerDiagnosticCard();
 
-            cubeSize = n;
+            activeVariant = cfg.id;
+            curNx = cfg.nx; curNy = cfg.ny; curNz = cfg.nz;
+            // ตั้ง cubeSize = 3 สำหรับแบบ 3x3 ที่รองรับโหมดพื้นฐาน/เหนือเซียน (3x3, Mirror, Carbon, Supercube)
+            cubeSize = (cfg.nx === 3 && cfg.ny === 3 && cfg.nz === 3 && cfg.style !== 'void') ? 3 : Math.max(cfg.nx, cfg.ny, cfg.nz);
+            if (cfg.style === 'void') cubeSize = 30; // กันโหมดที่ต้องใช้จุดกึ่งกลาง 6 ด้าน (Kociemba/Paint) แต่ยังเล่น/สุ่ม/แก้ได้ครบ!
+
             moveQueue = [];
             solutionStack = [];
             solutionStages = [];
@@ -6970,7 +7223,7 @@
             moveCount = 0;
             hasScrambled = false;
 
-            if (isPaintMode && n !== 3) {
+            if (isPaintMode && cfg.id !== '3x3') {
                 switchTab('practice');
             }
 
@@ -6978,24 +7231,31 @@
             updateCountersUI();
             playPaintSound();
 
-            // อัปเดตปุ่มเลือกขนาดให้ไฮไลต์ขนาดที่เลือกอยู่
-            document.querySelectorAll('#cube-size-selector .csize-btn').forEach(btn => {
-                const sz = parseInt(btn.getAttribute('data-csize'), 10);
-                if (sz === n) {
-                    btn.className = 'csize-btn btn-game px-3 py-1 rounded-xl text-xs font-extrabold bg-indigo-600 text-white border border-indigo-700 shadow-sm';
+            // อัปเดตไฮไลต์ปุ่มทั้ง 15 แบบ
+            document.querySelectorAll('.csize-btn').forEach(btn => {
+                const vid = btn.getAttribute('data-variant');
+                const isSpecial = !!btn.closest('#cube-variant-selector');
+                const szCls = isSpecial ? 'px-2.5 py-1 text-[11px] font-bold' : 'px-2.5 py-1 text-xs font-extrabold';
+                if (vid === cfg.id) {
+                    btn.className = `csize-btn btn-game ${szCls} rounded-xl bg-indigo-600 text-white border border-indigo-700 shadow-sm`;
                 } else {
-                    btn.className = 'csize-btn btn-game px-3 py-1 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200';
+                    btn.className = `csize-btn btn-game ${szCls} rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-700 border border-slate-200`;
                 }
             });
 
             const sumEl = document.getElementById('cube-size-summary');
-            if (sumEl) sumEl.textContent = CUBE_SIZE_LABELS[n] || `${n}×${n}`;
+            if (sumEl) sumEl.textContent = cfg.desc;
 
             setTutorMessage(
-                `เปลี่ยนเป็นรูบิค ${n}×${n} แล้วจ้า! 🧩`,
-                `<b>${CUBE_SIZE_LABELS[n]}</b> • ปัดหมุนด้วย 1–2 นิ้วได้ครบทุกชั้น (${n} แถว) กดปุ่มสุ่มสีเพื่อเริ่มฝึกได้เลย!`,
-                '🧩', `ขนาด ${n}×${n}`
+                `เปลี่ยนเป็น ${cfg.name} แล้วจ้า! 🧩`,
+                `<b>${cfg.desc}</b> • ปัดหมุนด้วย 1–2 นิ้วได้ทุกแกน แล้วกดสุ่มสีเพื่อเริ่มฝึกได้เลย!`,
+                '🧩', cfg.name
             );
+        }
+
+        function setCubeSize(newSize) {
+            const n = Math.max(2, Math.min(7, parseInt(newSize, 10) || 3));
+            setCubeVariant(`${n}x${n}`);
         }
 
         // เริ่มต้นทำงานทั้งหมดหลังหน้าเว็บโหลดสมบูรณ์
