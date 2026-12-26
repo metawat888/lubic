@@ -220,7 +220,7 @@
                             รูบิค 3D ฝึกแก้สำหรับเด็ก
                         </h1>
                         <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[10px] font-extrabold tracking-wide shadow-sm">
-                            PRO v3.5
+                            PRO v3.6
                         </span>
                     </div>
                     <p class="text-xs text-slate-500">รูบิกลูกบาศก์ N×N ครบตั้งแต่ 2×2 ถึง 100×100 • เอนจิน GPU 120 FPS ปัดหมุน 1–2 นิ้วได้ทุกแถว!</p>
@@ -453,20 +453,22 @@
 
                     <!-- ==================== แท็บ 1: เล่น & แก้ ==================== -->
                     <div id="panel-practice" class="flex flex-col gap-3">
-                        <!-- เลือกระดับความยากในการสุ่ม -->
+                        <!-- กำหนดจำนวนครั้งในการหมุนสับ -->
                         <div>
                             <div class="text-xs font-bold text-slate-500 mb-2 flex items-center gap-1">
-                                <span>🎲</span> <span>สุ่มสีเริ่มฝึก (ยิ่งง่ายยิ่งเหมาะกับมือใหม่)</span>
+                                <span>🎲</span> <span>กำหนดจำนวนครั้งในการหมุนสับ (1 – 500 ครั้ง)</span>
                             </div>
-                            <div class="grid grid-cols-3 gap-2">
-                                <button onclick="scrambleCube(4, 'ง่าย (4 ขั้น)')" class="btn-game py-2.5 px-2 rounded-2xl bg-emerald-400 hover:bg-emerald-500 text-slate-900 font-bold text-xs sm:text-sm">
-                                    🌱 ง่าย (4)
-                                </button>
-                                <button onclick="scrambleCube(8, 'ปานกลาง (8 ขั้น)')" class="btn-game py-2.5 px-2 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold text-xs sm:text-sm">
-                                    ⭐ กลาง (8)
-                                </button>
-                                <button onclick="scrambleCube(15, 'ท้าทาย (15 ขั้น)')" class="btn-game py-2.5 px-2 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs sm:text-sm">
-                                    🔥 ยาก (15)
+                            <div class="flex items-center gap-2">
+                                <div class="flex items-center flex-1 bg-slate-50 border-2 border-indigo-200 rounded-2xl px-3 py-1.5 focus-within:border-indigo-500 focus-within:bg-white transition-colors">
+                                    <input id="scramble-steps-input" type="number" min="1" max="500" value="20"
+                                        onkeydown="if(event.key==='Enter') scrambleCubeFromInput()"
+                                        aria-label="จำนวนครั้งในการหมุนสับ"
+                                        class="w-full bg-transparent text-center font-extrabold text-base text-indigo-900 focus:outline-none tabular-nums">
+                                    <span class="text-xs font-bold text-slate-500 shrink-0 ml-1">ครั้ง</span>
+                                </div>
+                                <button onclick="scrambleCubeFromInput()"
+                                    class="btn-game py-2.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-extrabold text-xs sm:text-sm shadow-sm shrink-0 flex items-center gap-1.5">
+                                    <span>🎲</span><span>หมุนสับ</span>
                                 </button>
                             </div>
                         </div>
@@ -2821,6 +2823,15 @@
             });
         }
 
+        function scrambleCubeFromInput() {
+            const inp = document.getElementById('scramble-steps-input');
+            let raw = inp ? parseInt(inp.value, 10) : 20;
+            if (!Number.isFinite(raw) || raw < 1) raw = 1;
+            if (raw > 500) raw = 500;
+            if (inp) inp.value = raw;
+            scrambleCube(raw, `${raw} ครั้ง`);
+        }
+
         function scrambleCube(steps, label) {
             if (isAnimating) return;
             if (isAutoSolving) stopAutoSolve();
@@ -2828,6 +2839,9 @@
             clearGrandmasterPlan();
             clearBeginnerPlan();
             clearHintHighlight();
+
+            const count = Math.max(1, Math.min(500, parseInt(steps, 10) || 20));
+            const lbl = label || `${count} ครั้ง`;
 
             // รีเซ็ตก่อนสุ่มใหม่เพื่อให้จำนวนขั้นแม่นยำ
             buildRubiksCube();
@@ -2840,7 +2854,7 @@
             const pool = getAllScrambleMoves(cubeSize);
             const chosen = [];
             let prevBase = '';
-            for (let i = 0; i < steps; i++) {
+            for (let i = 0; i < count; i++) {
                 const candidates = pool.filter(m => m.replace("'", '') !== prevBase);
                 const pick = candidates[Math.floor(Math.random() * candidates.length)];
                 chosen.push(pick);
@@ -2854,25 +2868,44 @@
             }
             updateCountersUI();
 
-            setTutorMessage(`กำลังสุ่มสีระดับ ${label}... 🎲`, 'รอดูพี่บอทหมุนแป๊บนึงนะ แล้วมาช่วยกันแก้!', '🎲', 'กำลังสุ่ม');
+            setTutorMessage(`กำลังหมุนสับ ${lbl}... 🎲`, 'รอดูพี่บอทหมุนแป๊บนึงนะ แล้วมาช่วยกันแก้!', '🎲', `สับ ${count} ครั้ง`);
 
-            chosen.forEach((m, idx) => {
+            const onFinishScramble = () => {
+                if (hintsEnabled) {
+                    showHint(false);
+                } else {
+                    clearHintHighlight();
+                    setTutorMessage(
+                        `หมุนสับรูบิค ${cubeSize}×${cubeSize} (${count} ครั้ง) เสร็จแล้ว! 🎲`,
+                        'ตอนนี้ปิดคำใบ้อยู่ (โหมดเล่นเอง) ลองหมุนแก้ด้วยตัวเองได้เลยจ้า!',
+                        '🙈', 'เล่นเอง'
+                    );
+                }
+            };
+
+            // บน Mega-Cube (13×13–100×100) หากสั่งหมุนสับมากกว่า 40 ครั้ง ให้ประมวลผลช่วงต้นทันทีแล้วแอนิเมต 15 ท่าสุดท้ายเพื่อความลื่น!
+            let animMoves = chosen;
+            if (isMegaCubeMode() && chosen.length > 40) {
+                const instantCount = chosen.length - 15;
+                const dirtyAll = new Set();
+                for (let i = 0; i < instantCount; i++) {
+                    const d = getMoveDef(chosen[i]);
+                    if (d) {
+                        const dirty = applyMegaMoveToState(d.axis, d.layer, d.dir, cubeSize);
+                        dirty.forEach(fi => dirtyAll.add(fi));
+                    }
+                }
+                dirtyAll.forEach(fi => redrawMegaFace(fi, cubeSize));
+                animMoves = chosen.slice(instantCount);
+            }
+
+            const moveDur = animMoves.length <= 25 ? 110 : (animMoves.length <= 60 ? 45 : 22);
+            animMoves.forEach((m, idx) => {
                 enqueueMove(m, {
-                    duration: 110,
-                    silent: idx % 2 === 1,
+                    duration: moveDur,
+                    silent: animMoves.length > 25 ? (idx % 4 !== 0) : (idx % 2 === 1),
                     onComplete: () => {
-                        if (idx === chosen.length - 1) {
-                            if (hintsEnabled) {
-                                showHint(false);
-                            } else {
-                                clearHintHighlight();
-                                setTutorMessage(
-                                    `สุ่มสีรูบิค ${cubeSize}×${cubeSize} เสร็จแล้ว! 🎲`,
-                                    'ตอนนี้ปิดคำใบ้อยู่ (โหมดเล่นเอง) ลองหมุนแก้ด้วยตัวเองได้เลยจ้า!',
-                                    '🙈', 'เล่นเอง'
-                                );
-                            }
-                        }
+                        if (idx === animMoves.length - 1) onFinishScramble();
                     }
                 });
             });
@@ -7265,7 +7298,7 @@
             if (isCubeSolved()) {
                 setTutorMessage(
                     'รูบิคสมบูรณ์แล้วจ้า! 📘',
-                    'ลองกดปุ่ม <b>สุ่มสี (ง่าย/กลาง/ยาก)</b> ด้านบนก่อน แล้วกด <b>"📘 โหมดพื้นฐาน Step 1–7"</b> เพื่อให้พี่บอทสอนแก้ทีละขั้นได้เลย!',
+                    'ลองใส่จำนวนครั้งแล้วกดปุ่ม <b>🎲 หมุนสับ</b> ด้านบนก่อน แล้วกด <b>"📘 โหมดพื้นฐาน Step 1–7"</b> เพื่อให้พี่บอทสอนแก้ทีละขั้นได้เลย!',
                     '📘', 'พร้อมสอน'
                 );
                 return;
