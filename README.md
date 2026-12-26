@@ -65,3 +65,16 @@ rubik-3d-pro-app/
 ## 📄 License
 
 MIT License © 2026
+
+
+## คลังรูบิค 3D ครบ 100 แบบ (10 กลุ่ม • PRO v3.3)
+- กลุ่มที่ 1: Cube Puzzles (2×2–10×10, 17×17)
+- กลุ่มที่ 2: Cuboids (Floppy, Domino, Tower, 2×2×4, 2×2×5, 3×3×4, 3×3×5, 4×4×3, 4×4×5, 1×2×3)
+- กลุ่มที่ 3: Pyramid Puzzles (Pyraminx, Master, Professor, Royal, Vulcano, Duo, Pyramorphix, Mastermorphix, Megamorphix, Dinomorphix)
+- กลุ่มที่ 4: Minx Puzzles (Kilominx, Megaminx, Master Kilominx, Gigaminx, Teraminx, Petaminx, Examinx, Zettaminx, Starminx, Tuttminx)
+- กลุ่มที่ 5: Shape Mods (Mirror, Ghost, Axis, Fisher, Windmill, Void, Picture, Barrel, Bump, Cuboctahedron)
+- กลุ่มที่ 6: Special Mechanism Puzzles (Skewb, Super Skewb, Ivy, Rex, Redi, Dino, Helicopter, Curvy Copter, Curvy Copter Plus, Latch)
+- กลุ่มที่ 7: Octahedron & Icosahedron (FTO, CTO, 3×3 Octahedron, Pyraminx Crystal, Dogic, Clover Icosahedron, Crystal Pyraminx, Hexaminx, Rhombic Dodecahedron, 4×4 Rhombic Dodecahedron)
+- กลุ่มที่ 8: Star & Dodecahedron Puzzles (Curvy Starminx, Pentultimate, Master Pentultimate, Bauhinia, Crazy Megaminx, Bubbleminx, Arleminx, Pentagram, Starminx II, Rayminx)
+- กลุ่มที่ 9: Complex Turning Puzzles (Square-1, Super Square-1, Mixup, Mixup Plus, Clover, Clover Plus, Insanity, Bermuda, Camouflage, Roadblock)
+- กลุ่มที่ 10: Creative & Special Puzzles (Dreidel, Tangram, Bagua, Octo Star, Wheel of Time, Wheel of Wisdom, Scopperil, Caneball, 4×4 Hexagonal Dipyramid, Corner Twist Pyraminx)
