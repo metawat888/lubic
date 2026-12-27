@@ -67,6 +67,10 @@ rubik-3d-pro-app/
 MIT License © 2026
 
 
-## Cube Puzzles 2×2 ถึง 256×256 (PRO v3.7)
+## Cube Puzzles 2×2 ถึง 256×256 (PRO v3.8)
 - รองรับรูบิกลูกบาศก์ทุกขนาดตั้งแต่ `2×2` จนถึง `100×100` (60,000 สติกเกอร์)
 - เอนจินไฮบริด GPU 3-Slab (`13×13`–`100×100`) ลื่นไหล 120 FPS บนมือถือและคอมพิวเตอร์
+
+
+### PRO v3.8 Highlights
+- **Real-Life 2×2 Solver (`แก้ของจริง 2×2`)**: Paint all 24 stickers or scan all 6 faces with the 2×2 CIELAB Camera Scanner, detect & fix twisted/mirrored corners in 3D, and solve any 2×2 state optimally in ≤ 14 QTM moves (< 15 ms) using Bidirectional Meet-in-the-Middle BFS (God's Algorithm).

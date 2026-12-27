@@ -220,7 +220,7 @@
                             รูบิค 3D ฝึกแก้สำหรับเด็ก
                         </h1>
                         <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[10px] font-extrabold tracking-wide shadow-sm">
-                            PRO v3.7
+                            PRO v3.8
                         </span>
                     </div>
                     <p class="text-xs text-slate-500">รูบิกลูกบาศก์ N×N ครบตั้งแต่ 2×2 ถึง 256×256 • เอนจิน GPU 120 FPS ปัดหมุน 1–2 นิ้วได้ทุกแถว!</p>
@@ -745,25 +745,37 @@
                         </div>
                     </div>
 
-                    <!-- ==================== แท็บ 3: แก้ของจริง (กรอกสีครบ 6 ด้าน) ==================== -->
+                    <!-- ==================== แท็บ 3: แก้ของจริง (กรอกสีครบ 6 ด้าน: รองรับ 2×2 และ 3×3) ==================== -->
                     <div id="panel-real" class="hidden flex-col gap-3">
+                        <!-- ตัวสลับขนาดรูบิคของจริง: 2×2 (24 ช่อง) vs 3×3 (54 ช่อง) -->
+                        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200">
+                            <button id="real-size-btn-2" onclick="selectRealCubeSize(2)"
+                                class="btn-game py-2 px-2 rounded-xl text-xs font-extrabold transition-all text-slate-700 hover:bg-white">
+                                🧊 แก้ของจริง 2×2 (24 ช่อง)
+                            </button>
+                            <button id="real-size-btn-3" onclick="selectRealCubeSize(3)"
+                                class="btn-game py-2 px-2 rounded-xl text-xs font-extrabold transition-all bg-indigo-600 text-white shadow-sm">
+                                🧊 แก้ของจริง 3×3 (54 ช่อง)
+                            </button>
+                        </div>
+
                         <!-- ปุ่มเปิดกล้องสแกนสีรูบิคจริงทั้ง 6 ด้าน -->
                         <button onclick="openCameraScanner()"
                             class="btn-game w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 via-sky-500 to-cyan-500 hover:from-indigo-700 hover:to-cyan-600 text-white font-kid font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md">
                             <span class="text-xl">📷</span>
-                            <span>เปิดกล้องสแกนสีรูบิคจริง (6 ด้าน)</span>
+                            <span id="btn-open-camera-label">เปิดกล้องสแกนสีรูบิคจริง (6 ด้าน)</span>
                         </button>
 
-                        <!-- แถบความคืบหน้าการระบายสีครบ 54 ช่อง -->
+                        <!-- แถบความคืบหน้าการระบายสีครบ 6 ด้าน -->
                         <div class="bg-indigo-50/90 border border-indigo-200 rounded-2xl p-2.5">
                             <div class="flex items-center justify-between text-xs font-bold text-indigo-900 mb-1.5">
-                                <span>🎨 ระบายสีให้ตรงกับรูบิคจริง (ครบทั้ง 6 ด้าน)</span>
+                                <span id="paint-header-title">🎨 ระบายสีให้ตรงกับรูบิคจริง (ครบทั้ง 6 ด้าน)</span>
                                 <span id="paint-total-count" class="text-indigo-600">54 / 54 ช่อง</span>
                             </div>
                             <div class="w-full h-2 bg-indigo-200/70 rounded-full overflow-hidden">
                                 <div id="paint-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-200" style="width: 100%;"></div>
                             </div>
-                            <p class="text-[11px] text-slate-600 mt-1.5">
+                            <p id="paint-guide-hint" class="text-[11px] text-slate-600 mt-1.5">
                                 เลือกสีพู่กันด้านล่าง แล้ว <b>แตะสติกเกอร์บนลูกบาศก์ 3D</b> (จุดกลางทั้ง 6 หน้าล็อกไว้เป็นหลักเพื่อไม่ให้หลงทิศ)
                             </p>
                         </div>
@@ -783,7 +795,7 @@
 
                         <!-- จานสีพู่กัน 6 สี พร้อมตัวนับ x/9 -->
                         <div>
-                            <div class="text-[11px] font-bold text-slate-500 mb-1.5">🖌️ เลือกสีพู่กัน (แต่ละสีต้องมีครบ 9 ช่อง):</div>
+                            <div id="paint-brush-title" class="text-[11px] font-bold text-slate-500 mb-1.5">🖌️ เลือกสีพู่กัน (แต่ละสีต้องมีครบ 9 ช่อง):</div>
                             <div class="grid grid-cols-3 gap-2">
                                 <button id="brush-U" onclick="selectPaintBrush('U')" class="paint-swatch-active py-2 px-2 rounded-2xl bg-white border-2 border-slate-300 text-slate-800 font-bold text-xs flex items-center justify-between transition-all">
                                     <span>⬜ ขาว</span>
@@ -848,7 +860,7 @@
                                     <span>🧠</span><span>โหมดเซียน</span>
                                 </button>
                                 <button onclick="solvePaintedCube()" class="btn-game py-2.5 px-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-kid font-bold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-sm">
-                                    <span>🔍</span><span>ฝึกเด็ก (7 ขั้น)</span>
+                                    <span>🔍</span><span id="btn-real-beginner-label">ฝึกเด็ก (7 ขั้น)</span>
                                 </button>
                             </div>
                         </div>
@@ -3458,6 +3470,63 @@
             updateLiveCornerStatusPill();
         }
 
+        function selectRealCubeSize(n) {
+            if (n !== 2 && n !== 3) return;
+            if (isAnimating) return;
+            if (cubeSize !== n) {
+                setCubeSize(n);
+            }
+            if (!isPaintMode) {
+                switchTab('real');
+            } else {
+                syncRealModeUI();
+                updatePaintCountsUI();
+                updateLiveCornerStatusPill();
+            }
+        }
+
+        function syncRealModeUI() {
+            const is2 = cubeSize === 2;
+            const perFace = is2 ? 4 : 9;
+            const totalSlots = is2 ? 24 : 54;
+
+            const btn2 = document.getElementById('real-size-btn-2');
+            const btn3 = document.getElementById('real-size-btn-3');
+            if (btn2 && btn3) {
+                btn2.className = is2
+                    ? 'btn-game py-2 px-2 rounded-xl text-xs font-extrabold transition-all bg-indigo-600 text-white shadow-sm'
+                    : 'btn-game py-2 px-2 rounded-xl text-xs font-extrabold transition-all text-slate-700 hover:bg-white';
+                btn3.className = !is2
+                    ? 'btn-game py-2 px-2 rounded-xl text-xs font-extrabold transition-all bg-indigo-600 text-white shadow-sm'
+                    : 'btn-game py-2 px-2 rounded-xl text-xs font-extrabold transition-all text-slate-700 hover:bg-white';
+            }
+
+            const camLbl = document.getElementById('btn-open-camera-label');
+            if (camLbl) camLbl.textContent = is2 ? 'เปิดกล้องสแกนสีรูบิคจริง 2×2 (6 ด้าน)' : 'เปิดกล้องสแกนสีรูบิคจริง 3×3 (6 ด้าน)';
+
+            const hdrTitle = document.getElementById('paint-header-title');
+            if (hdrTitle) hdrTitle.textContent = is2 ? '🎨 ระบายสีรูบิค 2×2 (ครบทั้ง 6 ด้าน)' : '🎨 ระบายสีรูบิค 3×3 (ครบทั้ง 6 ด้าน)';
+
+            const guideHint = document.getElementById('paint-guide-hint');
+            if (guideHint) {
+                guideHint.innerHTML = is2
+                    ? 'เลือกสีพู่กันด้านล่าง แล้ว <b>แตะสติกเกอร์บนลูกบาศก์ 2×2 ทั้ง 24 ช่อง</b> (2×2 ไม่มีจุดกลาง ระบายได้ครบทุกช่องเลย!)'
+                    : 'เลือกสีพู่กันด้านล่าง แล้ว <b>แตะสติกเกอร์บนลูกบาศก์ 3D</b> (จุดกลางทั้ง 6 หน้าล็อกไว้เป็นหลักเพื่อไม่ให้หลงทิศ)';
+            }
+
+            const brushTitle = document.getElementById('paint-brush-title');
+            if (brushTitle) brushTitle.textContent = `🖌️ เลือกสีพู่กัน (แต่ละสีต้องมีครบ ${perFace} ช่อง):`;
+
+            const begLbl = document.getElementById('btn-real-beginner-label');
+            if (begLbl) begLbl.textContent = is2 ? 'ฝึกแก้ 2×2 ทีละขั้น' : 'ฝึกเด็ก (7 ขั้น)';
+
+            const totalEl = document.getElementById('paint-total-count');
+            if (totalEl && totalEl.textContent.includes('/')) {
+                updatePaintCountsUI();
+            }
+            return { is2, perFace, totalSlots };
+        }
+
         function clearPaintToGray() {
             if (isAnimating) return;
             clearHintHighlight();
@@ -3476,10 +3545,14 @@
                 }
             }
             updatePaintCountsUI();
+            updateLiveCornerStatusPill();
+            const is2 = cubeSize === 2;
+            const totalSlots = is2 ? 24 : 54;
+            const startSlots = is2 ? 0 : 6;
             setTutorMessage(
-                'ล้างสีเรียบร้อย! เริ่มระบายตามรูบิคจริงได้เลย 🎨',
-                'แตะปุ่ม "บน U / หน้า F / ขวา R..." เพื่อหมุนกล้องไปทีละด้าน แล้วแตะเติมสีให้ครบ 54 ช่องจ้า',
-                '🖌️', '6 / 54 ช่อง'
+                `ล้างสี ${cubeSize}×${cubeSize} เรียบร้อย! เริ่มระบายตามรูบิคจริงได้เลย 🎨`,
+                `แตะปุ่ม "บน U / หน้า F / ขวา R..." เพื่อหมุนกล้องไปทีละด้าน แล้วแตะเติมสีให้ครบ ${totalSlots} ช่องจ้า`,
+                '🖌️', `${startSlots} / ${totalSlots} ช่อง`
             );
         }
 
@@ -3489,17 +3562,19 @@
             clearErrorCornerHighlights();
             buildRubiksCube();
 
-            // สุ่มท่าจริง 12 ท่าบนโมเดล 3D เพื่อให้ได้ตัวอย่างสีที่แก้ได้ 100%
+            const is2 = cubeSize === 2;
+            const pool = is2 ? ['U', "U'", 'R', "R'", 'F', "F'"] : OUTER_MOVES;
+            const numMoves = is2 ? 10 : 12;
             let prev = '';
             const sampleMoves = [];
-            for (let i = 0; i < 12; i++) {
-                const cands = OUTER_MOVES.filter(m => m[0] !== prev);
+            for (let i = 0; i < numMoves; i++) {
+                const cands = pool.filter(m => m[0] !== prev);
                 const pick = cands[Math.floor(Math.random() * cands.length)];
                 sampleMoves.push(pick);
                 prev = pick[0];
             }
 
-            // หมุนแบบฉับไว
+            const totalSlots = is2 ? 24 : 54;
             sampleMoves.forEach((m, idx) => {
                 enqueueMove(m, {
                     duration: 45,
@@ -3507,10 +3582,11 @@
                     onComplete: () => {
                         if (idx === sampleMoves.length - 1) {
                             updatePaintCountsUI();
+                            updateLiveCornerStatusPill();
                             setTutorMessage(
-                                'สุ่มสีตัวอย่างทั้ง 6 ด้านเรียบร้อย! 🎲',
-                                'ลองกด <b>"🧠⚡ ปุ่มเซียน: วิเคราะห์ลดขั้นตอนให้เร็วที่สุด!"</b> เพื่อดูความเทพได้เลย!',
-                                '🧠', 'ครบ 54/54 ช่อง'
+                                `สุ่มสีตัวอย่าง ${cubeSize}×${cubeSize} ทั้ง 6 ด้านเรียบร้อย! 🎲`,
+                                'ลองกด <b>"👑⚡ โหมดเหนือเซียน: สั้นสุดระดับแชมป์โลก!"</b> เพื่อดูคำนวณวิธีแก้สั้นที่สุดได้เลย!',
+                                '👑', `ครบ ${totalSlots}/${totalSlots} ช่อง`
                             );
                         }
                     }
@@ -3519,6 +3595,9 @@
         }
 
         function updatePaintCountsUI() {
+            const is2 = cubeSize === 2;
+            const perFace = is2 ? 4 : 9;
+            const totalSlots = is2 ? 24 : 54;
             const counts = { U: 0, D: 0, F: 0, B: 0, R: 0, L: 0 };
             let paintedTotal = 0;
 
@@ -3534,14 +3613,14 @@
             Object.keys(counts).forEach(k => {
                 const el = document.getElementById(`cnt-${k}`);
                 if (!el) return;
-                el.textContent = `${counts[k]}/9`;
-                el.classList.toggle('text-rose-600', counts[k] > 9);
+                el.textContent = `${counts[k]}/${perFace}`;
+                el.classList.toggle('text-rose-600', counts[k] > perFace);
             });
 
             const totalEl = document.getElementById('paint-total-count');
             const barEl = document.getElementById('paint-progress-bar');
-            if (totalEl) totalEl.textContent = `${paintedTotal} / 54 ช่อง`;
-            if (barEl) barEl.style.width = `${Math.round((paintedTotal / 54) * 100)}%`;
+            if (totalEl) totalEl.textContent = `${paintedTotal} / ${totalSlots} ช่อง`;
+            if (barEl) barEl.style.width = `${Math.round((paintedTotal / totalSlots) * 100)}%`;
         }
 
         /* =====================================================================
@@ -3669,19 +3748,64 @@
             return { color: bestKey, lab, confidence, bestDist, secondDist };
         }
 
-        // แปลงพิกัดตาราง 3x3 (row 0..2, col 0..2) ของแต่ละด้านเป็นพิกัด 3D (gx, gy, gz)
-        function getGridCellCoord3D(face, row, col) {
-            if (face === 'F') return { gx: col - 1, gy: 1 - row, gz:  1 };
-            if (face === 'R') return { gx:  1, gy: 1 - row, gz: 1 - col };
-            if (face === 'B') return { gx: 1 - col, gy: 1 - row, gz: -1 };
-            if (face === 'L') return { gx: -1, gy: 1 - row, gz: col - 1 };
-            if (face === 'U') return { gx: col - 1, gy:  1, gz: row - 1 };
-            return { gx: col - 1, gy: -1, gz: 1 - row }; // D
+        let scanGridN = 3; // 2 สำหรับรูบิค 2×2, 3 สำหรับรูบิค 3×3
+
+        function configureScannerGridForSize(n) {
+            const targetN = (n === 2) ? 2 : 3;
+            const changed = (scanGridN !== targetN);
+            scanGridN = targetN;
+            const cells = targetN * targetN;
+            if (changed) {
+                scannedFacesData = {};
+                scannedRawFacesData = {};
+                calibratedCenterLabs = {};
+                manualLockedCells = {};
+                uncertainCells = {};
+                liveDetectedGrid = Array(cells).fill('F');
+                liveRawRGBGrid = Array.from({ length: cells }, () => [128, 128, 128]);
+            }
+            const reticle = document.getElementById('scan-reticle-overlay');
+            if (reticle) {
+                reticle.className = targetN === 2
+                    ? 'absolute inset-[14%] grid grid-cols-2 grid-rows-2 gap-2 pointer-events-none'
+                    : 'absolute inset-[14%] grid grid-cols-3 grid-rows-3 gap-1.5 pointer-events-none';
+                reticle.innerHTML = '';
+                for (let i = 0; i < cells; i++) {
+                    const cell = document.createElement('div');
+                    cell.className = (targetN === 3 && i === 4) ? 'scan-reticle-cell border-amber-300' : 'scan-reticle-cell';
+                    const dot = document.createElement('span');
+                    dot.id = `live-dot-${i}`;
+                    dot.className = 'scan-live-dot';
+                    cell.appendChild(dot);
+                    reticle.appendChild(cell);
+                }
+            }
+            const previewGrid = document.getElementById('scan-preview-grid');
+            if (previewGrid) {
+                previewGrid.className = targetN === 2
+                    ? 'grid grid-cols-2 gap-2 w-36 h-36'
+                    : 'grid grid-cols-3 gap-1.5 w-36 h-36';
+            }
+        }
+
+        // แปลงพิกัดตาราง N×N (row 0..N-1, col 0..N-1) ของแต่ละด้านเป็นพิกัด 3D (gx, gy, gz)
+        function getGridCellCoord3D(face, row, col, n = cubeSize) {
+            const half = (n - 1) / 2;
+            if (face === 'F') return { gx: col - half, gy: half - row, gz:  half };
+            if (face === 'R') return { gx:  half, gy: half - row, gz: half - col };
+            if (face === 'B') return { gx: half - col, gy: half - row, gz: -half };
+            if (face === 'L') return { gx: -half, gy: half - row, gz: col - half };
+            if (face === 'U') return { gx: col - half, gy:  half, gz: row - half };
+            return { gx: col - half, gy: -half, gz: half - row }; // D
         }
 
         // เขียนสีลงบนหน้าโลกจริงของชิ้นลูกบาศก์ 3D โดยอิงจากทิศทางปัจจุบันของชิ้นนั้น
         function setCubieWorldFaceColor(gx, gy, gz, worldNormalVec, colorKey) {
-            const cubie = cubies.find(c => c.userData.gx === gx && c.userData.gy === gy && c.userData.gz === gz);
+            const cubie = cubies.find(c =>
+                Math.abs(c.userData.gx - gx) < 0.05 &&
+                Math.abs(c.userData.gy - gy) < 0.05 &&
+                Math.abs(c.userData.gz - gz) < 0.05
+            );
             if (!cubie) return;
             cubie.updateMatrixWorld(true);
 
@@ -3710,6 +3834,8 @@
 
         function openCameraScanner() {
             if (isAutoSolving) stopAutoSolve();
+            if (cubeSize !== 2 && cubeSize !== 3) setCubeSize(3);
+            configureScannerGridForSize(cubeSize);
             const modal = document.getElementById('camera-scanner-modal');
             if (!modal) return;
             modal.classList.remove('hidden');
@@ -3792,13 +3918,26 @@
             startCameraStream();
         }
 
+        const SCAN_FACE_HINT_2X2 = {
+            F: '<b>2×2 หน้า F:</b> ถือรูบิคหันหน้าแรกเข้ากล้องให้ตรงกรอบ 2×2 (ไม่ต้องสนใจจุดกลาง)',
+            R: '<b>2×2 ขวา R:</b> หมุนลูกบาศก์ไปทางซ้าย 90° เพื่อให้ด้านขวาหันเข้ากล้อง',
+            B: '<b>2×2 หลัง B:</b> หมุนลูกบาศก์ไปทางซ้ายอีก 90° เพื่อให้ด้านหลังหันเข้ากล้อง',
+            L: '<b>2×2 ซ้าย L:</b> หมุนลูกบาศก์ไปทางซ้ายอีก 90° เพื่อให้ด้านซ้ายหันเข้ากล้อง',
+            U: '<b>2×2 บน U:</b> กลับมาหน้า F แล้วก้มด้านบนลงมาหากล้อง (ให้ด้านหน้า F อยู่ขอบล่าง)',
+            D: '<b>2×2 ล่าง D:</b> กลับมาหน้า F แล้วเงยด้านล่างขึ้นมาหากล้อง (ให้ด้านหน้า F อยู่ขอบบน)'
+        };
+
         function selectScanFace(face) {
             currentScanFace = face;
             liveFrameBuffer = []; // ล้างบัฟเฟอร์เมื่อสลับหน้าเพื่อไม่ให้สีหน้าเก่าปน
             const inst = document.getElementById('scan-face-instruction');
             const previewName = document.getElementById('scan-preview-face-name');
-            if (inst && SCAN_FACE_META[face]) inst.innerHTML = SCAN_FACE_META[face].hint;
-            if (previewName && SCAN_FACE_META[face]) previewName.textContent = SCAN_FACE_META[face].name;
+            if (inst && SCAN_FACE_META[face]) {
+                inst.innerHTML = scanGridN === 2 ? SCAN_FACE_HINT_2X2[face] : SCAN_FACE_META[face].hint;
+            }
+            if (previewName && SCAN_FACE_META[face]) {
+                previewName.textContent = scanGridN === 2 ? `2×2 ด้าน ${face}` : SCAN_FACE_META[face].name;
+            }
 
             updateScanProgressUI();
             renderScanPreviewGrid();
@@ -3809,14 +3948,23 @@
             const calCount = Object.keys(calibratedCenterLabs).length;
             const sub = document.getElementById('scan-progress-subtitle');
             const calBadge = document.getElementById('scan-calibration-badge');
-            if (sub) sub.textContent = `สแกนแล้ว ${doneCount} / 6 ด้าน • จัดหน้าลูกบาศก์ให้อยู่ในกรอบ 3×3`;
+            if (sub) sub.textContent = `สแกนแล้ว ${doneCount} / 6 ด้าน • จัดหน้าลูกบาศก์ให้อยู่ในกรอบ ${scanGridN}×${scanGridN}`;
             if (calBadge) {
-                calBadge.textContent = calCount === 6
-                    ? '✅ คาลิเบรตครบ 6 สีแล้ว (แม่นยำสูงสุด!)'
-                    : `🎯 คาลิเบรตจุดกลาง: ${calCount}/6 สี`;
-                calBadge.className = calCount === 6
-                    ? 'px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800'
-                    : 'px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800';
+                if (scanGridN === 2) {
+                    calBadge.textContent = doneCount === 6
+                        ? '✅ ปรับสมดุล 24 ช่อง (4/4 ทุกสี) แล้ว!'
+                        : `🎯 สแกน 2×2: ${doneCount}/6 ด้าน (24 ช่อง)`;
+                    calBadge.className = doneCount === 6
+                        ? 'px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800'
+                        : 'px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800';
+                } else {
+                    calBadge.textContent = calCount === 6
+                        ? '✅ คาลิเบรตครบ 6 สีแล้ว (แม่นยำสูงสุด!)'
+                        : `🎯 คาลิเบรตจุดกลาง: ${calCount}/6 สี`;
+                    calBadge.className = calCount === 6
+                        ? 'px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800'
+                        : 'px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800';
+                }
             }
 
             SCAN_FACE_ORDER.forEach(f => {
@@ -3855,10 +4003,11 @@
             let glarePixels = 0;
             let samplePixels = 0;
 
-            for (let row = 0; row < 3; row++) {
-                for (let col = 0; col < 3; col++) {
-                    const cx = Math.round((margin + (col + 0.5) * (span / 3)) * size);
-                    const cy = Math.round((margin + (row + 0.5) * (span / 3)) * size);
+            const gN = scanGridN === 2 ? 2 : 3;
+            for (let row = 0; row < gN; row++) {
+                for (let col = 0; col < gN; col++) {
+                    const cx = Math.round((margin + (col + 0.5) * (span / gN)) * size);
+                    const cy = Math.round((margin + (row + 0.5) * (span / gN)) * size);
 
                     const pixels = [];
                     for (let dy = -10; dy <= 10; dy += 2) {
@@ -3924,10 +4073,13 @@
             liveFrameBuffer.push(extracted.rawCells);
             if (liveFrameBuffer.length > 5) liveFrameBuffer.shift();
 
+            const cellCount = scanGridN * scanGridN;
+            const centerIdx = scanGridN === 3 ? 4 : -1;
             const smoothedRGB = [];
-            for (let i = 0; i < 9; i++) {
+            for (let i = 0; i < cellCount; i++) {
                 let sr = 0, sg = 0, sb = 0;
                 for (let f = 0; f < liveFrameBuffer.length; f++) {
+                    if (!liveFrameBuffer[f][i]) continue;
                     sr += liveFrameBuffer[f][i][0];
                     sg += liveFrameBuffer[f][i][1];
                     sb += liveFrameBuffer[f][i][2];
@@ -3940,46 +4092,53 @@
             const refLabs = getActiveReferenceLabs();
             const detected = [];
             let sumConf = 0;
+            let confDenom = 0;
 
-            for (let i = 0; i < 9; i++) {
+            for (let i = 0; i < cellCount; i++) {
                 const res = classifyRGBAdvanced(smoothedRGB[i][0], smoothedRGB[i][1], smoothedRGB[i][2], refLabs);
                 detected.push(res.color);
-                if (i !== 4) sumConf += res.confidence;
+                if (i !== centerIdx) { sumConf += res.confidence; confDenom++; }
 
                 const dot = document.getElementById(`live-dot-${i}`);
                 if (dot) {
-                    const colKey = i === 4 ? currentScanFace : res.color;
+                    const colKey = (i === centerIdx) ? currentScanFace : res.color;
                     dot.style.backgroundColor = COLORS[colKey].hex;
                 }
             }
 
             liveDetectedGrid = detected;
-            updateLightingStatusUI(extracted.avgLuma, extracted.glareRatio, sumConf / 8);
+            updateLightingStatusUI(extracted.avgLuma, extracted.glareRatio, confDenom > 0 ? sumConf / confDenom : 0.9);
         }
 
-        // คาลิเบรตสีรวมทุกด้านที่สแกนด้วยจุดกลางจริง + จัดสรรสมดุลครบ 9 ช่องต่อสี (Balanced Min-Cost 2-Opt Assignment)
+        // คาลิเบรตสีรวมทุกด้านที่สแกน + จัดสรรสมดุลครบ 4/4 (สำหรับ 2×2) หรือ 9/9 (สำหรับ 3×3)
         function runSmartGlobalColorCalibration(showFeedback = false) {
             const doneFaces = Object.keys(scannedRawFacesData);
             if (doneFaces.length === 0) return;
 
-            // อัปเดตสีอ้างอิง CIELAB จากจุดกลาง (cell 4) ของทุกด้านที่สแกนมาแล้ว
-            for (const f of doneFaces) {
-                const cRGB = scannedRawFacesData[f][4];
-                if (cRGB) calibratedCenterLabs[f] = rgbToLab(cRGB[0], cRGB[1], cRGB[2]);
+            const is2 = scanGridN === 2;
+            const cellCount = is2 ? 4 : 9;
+            const centerIdx = is2 ? -1 : 4;
+
+            // สำหรับ 3×3: อัปเดตสีอ้างอิง CIELAB จากจุดกลาง (cell 4) ของทุกด้านที่สแกนมาแล้ว
+            if (!is2) {
+                for (const f of doneFaces) {
+                    const cRGB = scannedRawFacesData[f][4];
+                    if (cRGB) calibratedCenterLabs[f] = rgbToLab(cRGB[0], cRGB[1], cRGB[2]);
+                }
             }
 
             const refLabs = getActiveReferenceLabs();
             uncertainCells = {};
 
-            // กรณียังสแกนไม่ครบ 6 ด้าน: จำแนกสีใหม่ทุกช่องด้วยจุดกลางที่คาลิเบรตแล้ว
+            // กรณียังสแกนไม่ครบ 6 ด้าน
             if (doneFaces.length < 6) {
                 let sumConf = 0, totalNonCenter = 0;
                 for (const f of doneFaces) {
                     const raw = scannedRawFacesData[f];
-                    const grid = scannedFacesData[f] ? scannedFacesData[f].slice() : Array(9).fill(f);
-                    grid[4] = f;
-                    for (let i = 0; i < 9; i++) {
-                        if (i === 4 || manualLockedCells[`${f}_${i}`]) continue;
+                    const grid = scannedFacesData[f] ? scannedFacesData[f].slice() : Array(cellCount).fill(f);
+                    if (!is2) grid[4] = f;
+                    for (let i = 0; i < cellCount; i++) {
+                        if (i === centerIdx || manualLockedCells[`${f}_${i}`]) continue;
                         const res = classifyRGBAdvanced(raw[i][0], raw[i][1], raw[i][2], refLabs);
                         grid[i] = res.color;
                         sumConf += res.confidence;
@@ -3997,18 +4156,18 @@
                 return;
             }
 
-            // กรณีสแกนครบทั้ง 6 ด้าน: ใช้ Global Balanced Assignment (48 ช่องนอก = สีละ 8 ช่องเป๊ะ!)
-            // ช่วยแยกสีแดง/ส้ม และขาว/เหลือง ภายใต้แสงไฟทุกชนิดได้อย่างแม่นยำสุดขีด!
-            const quotas = { U: 8, D: 8, F: 8, B: 8, R: 8, L: 8 };
+            // กรณีสแกนครบทั้ง 6 ด้าน: Global Balanced Assignment (24 ช่อง = สีละ 4 สำหรับ 2×2 | 48 ช่องนอก = สีละ 8 สำหรับ 3×3)
+            const qPerColor = is2 ? 4 : 8;
+            const quotas = { U: qPerColor, D: qPerColor, F: qPerColor, B: qPerColor, R: qPerColor, L: qPerColor };
             const items = [];
 
             for (const f of SCAN_FACE_ORDER) {
                 const raw = scannedRawFacesData[f];
-                if (!scannedFacesData[f]) scannedFacesData[f] = Array(9).fill(f);
-                scannedFacesData[f][4] = f;
+                if (!scannedFacesData[f]) scannedFacesData[f] = Array(cellCount).fill(f);
+                if (!is2) scannedFacesData[f][4] = f;
 
-                for (let i = 0; i < 9; i++) {
-                    if (i === 4) continue;
+                for (let i = 0; i < cellCount; i++) {
+                    if (i === centerIdx) continue;
                     const lockKey = `${f}_${i}`;
                     if (manualLockedCells[lockKey] && quotas[scannedFacesData[f][i]] > 0) {
                         quotas[scannedFacesData[f][i]]--;
@@ -4027,7 +4186,6 @@
                 }
             }
 
-            // ขั้นที่ 1: จัดสรรแบบ Regret-First (จัดช่องที่มั่นใจที่สุดก่อนเพื่อไม่ให้ช่องคลุมเครือแย่งโควตา)
             items.sort((a, b) => b.margin - a.margin);
             for (const it of items) {
                 let bestK = null, bestC = Infinity;
@@ -4042,7 +4200,6 @@
                 quotas[bestK]--;
             }
 
-            // ขั้นที่ 2: ปรับปรุงผลรวมระยะห่าง CIELAB ให้ต่ำที่สุดด้วย 2-Opt Pairwise Swaps (Exact Min-Cost Convergence)
             let improved = true;
             let guard = 0;
             while (improved && guard++ < 40) {
@@ -4077,7 +4234,9 @@
             const avgPct = items.length > 0 ? Math.round((sumConf / items.length) * 100) : 99;
             const confEl = document.getElementById('scan-confidence-text');
             if (confEl) {
-                confEl.textContent = `🏆 คาลิเบรตสมดุล 6 ด้านครบ 9/9 ทุกสีแล้ว! (ความแม่นยำ ~${avgPct}%)`;
+                confEl.textContent = is2
+                    ? `🏆 คาลิเบรตสมดุล 2×2 ครบ 4/4 ทุกสีแล้ว! (ความแม่นยำ ~${avgPct}%)`
+                    : `🏆 คาลิเบรตสมดุล 6 ด้านครบ 9/9 ทุกสีแล้ว! (ความแม่นยำ ~${avgPct}%)`;
             }
             if (showFeedback) playSuccessSound();
             renderScanPreviewGrid();
@@ -4085,15 +4244,14 @@
         }
 
         function captureCurrentScanFace() {
-            // ล้างการล็อกเดิมของหน้านี้เมื่อสแกนหน้านี้ใหม่
-            for (let i = 0; i < 9; i++) delete manualLockedCells[`${currentScanFace}_${i}`];
+            const cellCount = scanGridN * scanGridN;
+            for (let i = 0; i < cellCount; i++) delete manualLockedCells[`${currentScanFace}_${i}`];
 
-            scannedRawFacesData[currentScanFace] = liveRawRGBGrid.map(rgb => rgb.slice());
-            const captured = liveDetectedGrid.slice();
-            captured[4] = currentScanFace;
+            scannedRawFacesData[currentScanFace] = liveRawRGBGrid.slice(0, cellCount).map(rgb => rgb.slice());
+            const captured = liveDetectedGrid.slice(0, cellCount);
+            if (scanGridN === 3) captured[4] = currentScanFace;
             scannedFacesData[currentScanFace] = captured;
 
-            // คาลิเบรตด้วยสีจริงของจุดกลางหน้านี้ทันที (และรันสมดุล 6 ด้านอัตโนมัติเมื่อครบ!)
             runSmartGlobalColorCalibration(false);
             playPaintSound();
 
@@ -4116,13 +4274,14 @@
                 const extracted = extractRawRGBGridFromMedia(img, img.naturalWidth, img.naturalHeight);
                 URL.revokeObjectURL(url);
                 if (extracted) {
-                    for (let i = 0; i < 9; i++) delete manualLockedCells[`${currentScanFace}_${i}`];
+                    const cellCount = scanGridN * scanGridN;
+                    for (let i = 0; i < cellCount; i++) delete manualLockedCells[`${currentScanFace}_${i}`];
                     scannedRawFacesData[currentScanFace] = extracted.rawCells;
                     liveRawRGBGrid = extracted.rawCells;
 
                     const refs = getActiveReferenceLabs();
                     const detected = extracted.rawCells.map(c => classifyRGBAdvanced(c[0], c[1], c[2], refs).color);
-                    detected[4] = currentScanFace;
+                    if (scanGridN === 3) detected[4] = currentScanFace;
                     liveDetectedGrid = detected.slice();
                     scannedFacesData[currentScanFace] = detected;
 
@@ -4138,7 +4297,9 @@
         function renderScanPreviewGrid() {
             const container = document.getElementById('scan-preview-grid');
             if (!container) return;
-            const grid = scannedFacesData[currentScanFace] || Array(9).fill(currentScanFace);
+            const cellCount = scanGridN * scanGridN;
+            const centerIdx = scanGridN === 3 ? 4 : -1;
+            const grid = scannedFacesData[currentScanFace] || Array(cellCount).fill(currentScanFace);
 
             container.innerHTML = '';
             grid.forEach((colKey, idx) => {
@@ -4153,7 +4314,7 @@
                 btn.style.borderColor = cfg.border;
                 btn.style.color = cfg.text;
                 btn.className = `rounded-xl border-2 font-bold text-xs flex items-center justify-center shadow-sm transition-transform active:scale-95 ${isUncertain ? 'scan-cell-uncertain' : ''}`;
-                if (idx === 4) {
+                if (idx === centerIdx) {
                     btn.textContent = currentScanFace;
                     btn.title = 'จุดกึ่งกลางถูกล็อกและใช้เป็นสีอ้างอิงของด้านนี้';
                 } else {
@@ -4166,10 +4327,11 @@
         }
 
         function cycleScanPreviewCell(cellIdx) {
-            if (cellIdx === 4) return;
+            if (scanGridN === 3 && cellIdx === 4) return;
+            const cellCount = scanGridN * scanGridN;
             if (!scannedFacesData[currentScanFace]) {
-                scannedFacesData[currentScanFace] = liveDetectedGrid.slice();
-                scannedFacesData[currentScanFace][4] = currentScanFace;
+                scannedFacesData[currentScanFace] = liveDetectedGrid.slice(0, cellCount);
+                if (scanGridN === 3) scannedFacesData[currentScanFace][4] = currentScanFace;
             }
             const cur = scannedFacesData[currentScanFace][cellIdx];
             const next = COLOR_CYCLE[(COLOR_CYCLE.indexOf(cur) + 1) % COLOR_CYCLE.length];
@@ -4188,14 +4350,14 @@
                 return;
             }
 
-            // เขียนสีที่สแกนได้ทั้งหมดลงบนลูกบาศก์ 3D
+            const gN = scanGridN === 2 ? 2 : 3;
             for (const face of doneFaces) {
                 const grid = scannedFacesData[face];
                 const normal = SCAN_FACE_META[face].normal;
-                for (let row = 0; row < 3; row++) {
-                    for (let col = 0; col < 3; col++) {
-                        const { gx, gy, gz } = getGridCellCoord3D(face, row, col);
-                        const colKey = (row === 1 && col === 1) ? face : grid[row * 3 + col];
+                for (let row = 0; row < gN; row++) {
+                    for (let col = 0; col < gN; col++) {
+                        const { gx, gy, gz } = getGridCellCoord3D(face, row, col, gN);
+                        const colKey = (gN === 3 && row === 1 && col === 1) ? face : grid[row * gN + col];
                         setCubieWorldFaceColor(gx, gy, gz, normal, colKey);
                     }
                 }
@@ -4221,8 +4383,11 @@
             }
         }
 
-        // ตรวจสอบความถูกต้องของสีทั้ง 54 ช่องก่อนคำนวณวิธีแก้
+        // ตรวจสอบความถูกต้องของสีทั้ง 24 ช่อง (2×2) หรือ 54 ช่อง (3×3) ก่อนคำนวณวิธีแก้
         function validateVirtualCube(vCube) {
+            const is2 = vCube.length === 8;
+            const perFace = is2 ? 4 : 9;
+            const totalSlots = is2 ? 24 : 54;
             const counts = { U: 0, D: 0, F: 0, B: 0, R: 0, L: 0 };
             let missing = 0;
             for (const c of vCube) {
@@ -4232,18 +4397,18 @@
                 }
             }
             if (missing > 0) {
-                return `ยังมีช่องสีเทาที่ไม่ได้ระบายอีก <b>${missing} ช่อง</b> กรุณาระบายให้ครบทั้ง 54 ช่องก่อนนะจ๊ะ`;
+                return `ยังมีช่องสีเทาที่ไม่ได้ระบายอีก <b>${missing} ช่อง</b> กรุณาระบายให้ครบทั้ง ${totalSlots} ช่องก่อนนะจ๊ะ`;
             }
 
             const badColors = [];
             for (const [k, cnt] of Object.entries(counts)) {
-                if (cnt !== 9) badColors.push(`สี${COLORS[k].name} (${cnt}/9)`);
+                if (cnt !== perFace) badColors.push(`สี${COLORS[k].name} (${cnt}/${perFace})`);
             }
             if (badColors.length > 0) {
-                return `จำนวนสีไม่ครบ 9 ช่อง: <b>${badColors.join(', ')}</b> กรุณาตรวจเช็กสีอีกทีนะจ๊ะ`;
+                return `จำนวนสีไม่ครบ ${perFace} ช่อง: <b>${badColors.join(', ')}</b> กรุณาตรวจเช็กสีอีกทีนะจ๊ะ`;
             }
 
-            // ตรวจว่าทุกชิ้นขอบ (12 ชิ้น) และชิ้นมุม (8 ชิ้น) เป็นคู่สีที่เป็นไปได้จริง
+            // ตรวจว่าทุกชิ้นขอบ (12 ชิ้น สำหรับ 3×3) และชิ้นมุม (8 ชิ้น) เป็นคู่สีที่เป็นไปได้จริง
             const OPP = { U: 'D', D: 'U', F: 'B', B: 'F', R: 'L', L: 'R' };
             const seenEdges = new Set();
             const seenCorners = new Set();
@@ -4281,6 +4446,8 @@
             const def = MOVE_DEFS[moveCode];
             if (!def) return;
             const { axis, layer, dir } = def;
+            const coordScale = vCube.length === 8 ? 0.5 : 1;
+            const targetLayer = layer * coordScale;
 
             const rotFaceKey = (ax, d, key) => {
                 if (ax === 'x') {
@@ -4300,7 +4467,7 @@
 
             for (const c of vCube) {
                 const coord = axis === 'x' ? c.x : axis === 'y' ? c.y : c.z;
-                if (coord !== layer) continue;
+                if (Math.abs(coord - targetLayer) > 0.05) continue;
 
                 let nx = c.x, ny = c.y, nz = c.z;
                 if (axis === 'x') {
@@ -4638,6 +4805,17 @@
                 isPaintMode = false;
                 switchTab('practice');
                 celebrateWin('รูบิคของหนูแก้เสร็จสมบูรณ์อยู่แล้วจ้า! 🎉');
+                return;
+            }
+
+            if (cubeSize === 2) {
+                const res2 = runPocket2x2Solver(vCube);
+                if (res2.error || !res2.bestMoves || res2.bestMoves.length === 0) {
+                    runCornerDiagnosticUI(true);
+                    setTutorMessage('ตรวจพบมุมหรือสี 2×2 ผิดปกติ 🚨', res2.error || 'กรุณาตรวจสอบสีทั้ง 24 ช่องอีกครั้งจ้า', '🛡️', 'พบจุดผิดปกติ');
+                    return;
+                }
+                apply2x2SolutionToUI(vCube, res2, '🔍 ฝึกแก้ 2×2 ทีละขั้น');
                 return;
             }
 
@@ -5220,6 +5398,17 @@
                 return;
             }
 
+            if (cubeSize === 2) {
+                const res2 = runPocket2x2Solver(vCube);
+                if (res2.error || !res2.bestMoves || res2.bestMoves.length === 0) {
+                    runCornerDiagnosticUI(true);
+                    setTutorMessage('ตรวจพบมุมหรือสี 2×2 ผิดปกติ 🚨', res2.error || 'กรุณาตรวจสอบสีทั้ง 24 ช่องอีกครั้งจ้า', '🛡️', 'พบจุดผิดปกติ');
+                    return;
+                }
+                apply2x2SolutionToUI(vCube, res2, '🧠 โหมดเซียน 2×2');
+                return;
+            }
+
             const pro = runProOptimizer(vCube);
             if (!pro || pro.bestMoves.length === 0) {
                 runCornerDiagnosticUI(true);
@@ -5258,6 +5447,22 @@
 
         function optimizeCurrentCubePro() {
             if (isAnimating) return;
+            if (cubeSize === 2) {
+                if (isAutoSolving) stopAutoSolve();
+                if (isCubeSolved()) {
+                    setTutorMessage('รูบิค 2×2 สมบูรณ์อยู่แล้วจ้า! ✨', 'ลองกดปุ่มสุ่มสี หรือไปที่แท็บ "🎨 แก้ของจริง" เพื่อระบาย/สแกน 2×2 ของจริงได้เลย!', '😄', 'เสร็จแล้ว!');
+                    return;
+                }
+                const vCube = readVirtualCubeFrom3D();
+                const res2 = runPocket2x2Solver(vCube);
+                if (res2.error || !res2.bestMoves || res2.bestMoves.length === 0) {
+                    runCornerDiagnosticUI(true);
+                    setTutorMessage('ไม่สามารถวิเคราะห์รูบิค 2×2 นี้ได้ 😅', res2.error || 'ลองรีเซ็ตแล้วเริ่มใหม่อีกทีนะจ๊ะ', '🤔', 'ลองใหม่');
+                    return;
+                }
+                apply2x2SolutionToUI(vCube, res2, '🧠 โหมดเซียน 2×2');
+                return;
+            }
             if (cubeSize !== 3) {
                 if (solutionStack.length > 0) {
                     showHint(true);
@@ -6250,6 +6455,338 @@
             }
         }
 
+
+        /* =====================================================================
+           10.6 เครื่องยนต์แก้รูบิค 2×2 ของจริงระดับแชมป์โลก (God's Algorithm Optimal QTM)
+                ใช้ Bidirectional Meet-in-the-Middle BFS บนกลุ่มย่อย <U, R, F> (ล็อกมุม DBL)
+                การันตีเส้นทางสั้นสุดทางคณิตศาสตร์ (≤ 14 ขั้น QTM) ภายใน < 15ms ทุกสถานะ!
+           ===================================================================== */
+        const P2_MOVES = ['U', "U'", 'R', "R'", 'F', "F'"];
+        const P2_INV   = [1, 0, 3, 2, 5, 4];
+        const P2_FACE  = [0, 0, 1, 1, 2, 2];
+        const P2_ACTIVE_SLOTS = [0, 1, 2, 3, 4, 5, 7]; // 7 มุมที่ขยับ (ล็อกมุม 6: DBL ไว้เป็นฐานอ้างอิง)
+        const P2_SLOT_TO_IDX  = [0, 1, 2, 3, 4, 5, -1, 6];
+        const P2_FACT7 = [720, 120, 24, 6, 2, 1, 1];
+        const P2_POW3  = [243, 81, 27, 9, 3, 1];
+
+        let P2_MOVE_CP = null;  // 6 x Int8Array(7)
+        let P2_MOVE_CO = null;  // 6 x Int8Array(7)
+        let P2_GOAL_MAP = null; // Map(stateId -> moveIdxToGoal: 0..5, or 7 for goal)
+
+        function createSolved2x2VCube() {
+            const out = [];
+            for (let i = 0; i < 8; i++) {
+                const sl = GM_CORNER_SLOTS[i];
+                const faces = {};
+                faces[sl.keys[0]] = sl.colors[0];
+                faces[sl.keys[1]] = sl.colors[1];
+                faces[sl.keys[2]] = sl.colors[2];
+                out.push({ x: sl.x * 0.5, y: sl.y * 0.5, z: sl.z * 0.5, faces });
+            }
+            return out;
+        }
+
+        function p2Encode(cp, co) {
+            // Lehmer code for 7-element permutation (0..5039)
+            let permRank = 0;
+            let used = 0;
+            for (let i = 0; i < 6; i++) {
+                const v = cp[i];
+                let smaller = 0;
+                for (let b = 0; b < v; b++) {
+                    if ((used & (1 << b)) === 0) smaller++;
+                }
+                permRank += smaller * P2_FACT7[i];
+                used |= (1 << v);
+            }
+            // Orientation rank (0..728) from first 6 corners
+            let oriRank = 0;
+            for (let i = 0; i < 6; i++) oriRank += co[i] * P2_POW3[i];
+            return permRank * 729 + oriRank;
+        }
+
+        function p2Decode(stateId, outCp, outCo) {
+            let permRank = Math.floor(stateId / 729);
+            let oriRank = stateId - permRank * 729;
+            let avail = [0, 1, 2, 3, 4, 5, 6];
+            for (let i = 0; i < 6; i++) {
+                const q = Math.floor(permRank / P2_FACT7[i]);
+                permRank -= q * P2_FACT7[i];
+                outCp[i] = avail.splice(q, 1)[0];
+            }
+            outCp[6] = avail[0];
+            let sumO = 0;
+            for (let i = 0; i < 6; i++) {
+                const q = Math.floor(oriRank / P2_POW3[i]);
+                oriRank -= q * P2_POW3[i];
+                outCo[i] = q;
+                sumO += q;
+            }
+            outCo[6] = (3 - (sumO % 3)) % 3;
+        }
+
+        function p2ApplyMoveRaw(cp, co, moveIdx, nextCp, nextCo) {
+            const mcp = P2_MOVE_CP[moveIdx];
+            const mco = P2_MOVE_CO[moveIdx];
+            for (let i = 0; i < 7; i++) {
+                const src = mcp[i];
+                nextCp[i] = cp[src];
+                nextCo[i] = (co[src] + mco[i]) % 3;
+            }
+        }
+
+        function ensurePocket2x2Tables() {
+            if (P2_GOAL_MAP) return;
+
+            // 1) สร้างตารางการเปลี่ยนสถานะของทั้ง 6 ท่า (U, U', R, R', F, F') จาก applyVirtualMove โดยตรง
+            P2_MOVE_CP = [];
+            P2_MOVE_CO = [];
+            for (let m = 0; m < 6; m++) {
+                const v = createSolved2x2VCube();
+                applyVirtualMove(v, P2_MOVES[m]);
+                const mcp = new Int8Array(7);
+                const mco = new Int8Array(7);
+                for (let a = 0; a < 7; a++) {
+                    const slotIdx = P2_ACTIVE_SLOTS[a];
+                    const sl = GM_CORNER_SLOTS[slotIdx];
+                    const piece = v.find(c =>
+                        Math.abs(c.x - sl.x * 0.5) < 0.05 &&
+                        Math.abs(c.y - sl.y * 0.5) < 0.05 &&
+                        Math.abs(c.z - sl.z * 0.5) < 0.05
+                    );
+                    const cols = sl.keys.map(k => piece.faces[k]);
+                    const ori = (cols[0] === 'U' || cols[0] === 'D') ? 0 : (cols[1] === 'U' || cols[1] === 'D') ? 1 : 2;
+                    const c0 = cols[ori], c1 = cols[(ori + 1) % 3], c2 = cols[(ori + 2) % 3];
+                    let origSlot = -1;
+                    for (let j = 0; j < 8; j++) {
+                        const tc = GM_CORNER_SLOTS[j].colors;
+                        if (tc[0] === c0 && tc[1] === c1 && tc[2] === c2) { origSlot = j; break; }
+                    }
+                    mcp[a] = P2_SLOT_TO_IDX[origSlot];
+                    mco[a] = ori;
+                }
+                P2_MOVE_CP.push(mcp);
+                P2_MOVE_CO.push(mco);
+            }
+
+            // 2) Precompute Goal BFS depth 0..7 (~44,971 states) ภายใน ~15ms ครั้งเดียว!
+            P2_GOAL_MAP = new Map();
+            P2_GOAL_MAP.set(0, 7); // 7 = Goal
+            let frontier = [0];
+            const cp = new Int8Array(7), co = new Int8Array(7);
+            const ncp = new Int8Array(7), nco = new Int8Array(7);
+
+            for (let depth = 0; depth < 7; depth++) {
+                const nextFrontier = [];
+                for (let fi = 0; fi < frontier.length; fi++) {
+                    const st = frontier[fi];
+                    p2Decode(st, cp, co);
+                    for (let m = 0; m < 6; m++) {
+                        p2ApplyMoveRaw(cp, co, m, ncp, nco);
+                        const nst = p2Encode(ncp, nco);
+                        if (!P2_GOAL_MAP.has(nst)) {
+                            // จาก nst ไปยัง st (เข้าใกล้ Goal) ต้องใช้ท่า P2_INV[m]
+                            P2_GOAL_MAP.set(nst, P2_INV[m]);
+                            nextFrontier.push(nst);
+                        }
+                    }
+                }
+                frontier = nextFrontier;
+            }
+        }
+
+        // แปลง 2×2 vCube (ในมุมมองใดก็ได้!) เป็น stateId 0..3,674,159 โดยอ้างอิงจากมุม DBL (slot 6)
+        function vCube2x2ToStateId(vCube) {
+            const OPP = { U: 'D', D: 'U', F: 'B', B: 'F', R: 'L', L: 'R' };
+            const findAt = (sx, sy, sz) => vCube.find(c =>
+                Math.abs(c.x - sx * 0.5) < 0.05 &&
+                Math.abs(c.y - sy * 0.5) < 0.05 &&
+                Math.abs(c.z - sz * 0.5) < 0.05
+            );
+
+            // อ่านสีที่มุมอ้างอิง DBL (slot 6) เพื่อสร้างตารางแปลงสี (24-orientation frame normalization)
+            const dblSl = GM_CORNER_SLOTS[6];
+            const dblPiece = findAt(dblSl.x, dblSl.y, dblSl.z);
+            if (!dblPiece) return { error: 'ไม่พบชิ้นมุม DBL ของรูบิค 2×2' };
+            const [cD, cB, cL] = dblSl.keys.map(k => dblPiece.faces[k]);
+            if (!cD || !cB || !cL || cD === 'X' || cB === 'X' || cL === 'X') {
+                return { error: 'ยังมีช่องสีเทาที่ไม่ได้ระบายบนมุมอ้างอิง DBL' };
+            }
+            if (cD === cB || cD === cL || cB === cL || OPP[cD] === cB || OPP[cD] === cL || OPP[cB] === cL) {
+                return { error: 'มุม DBL มีสีซ้ำหรือสีตรงข้ามอยู่ติดกัน' };
+            }
+
+            // ตรวจว่ามุม DBL เป็นมุมขวา (Right-Handed) ตามมาตรฐานสีรูบิคจริง
+            let dblValid = false;
+            for (let j = 0; j < 8; j++) {
+                const tc = GM_CORNER_SLOTS[j].colors;
+                if ((tc[0] === cD && tc[1] === cB && tc[2] === cL) ||
+                    (tc[1] === cD && tc[2] === cB && tc[0] === cL) ||
+                    (tc[2] === cD && tc[0] === cB && tc[1] === cL)) {
+                    dblValid = true;
+                    break;
+                }
+            }
+            if (!dblValid) {
+                return { error: 'มุมล่าง-หลัง-ซ้าย (DBL) สลับสีซ้าย-ขวา (Mirrored Corner) กรุณาตรวจสีมุมอีกครั้งจ้า' };
+            }
+
+            const colorMap = {};
+            colorMap[cD] = 'D'; colorMap[OPP[cD]] = 'U';
+            colorMap[cB] = 'B'; colorMap[OPP[cB]] = 'F';
+            colorMap[cL] = 'L'; colorMap[OPP[cL]] = 'R';
+
+            const cp = new Int8Array(7);
+            const co = new Int8Array(7);
+            const seen = new Uint8Array(7);
+            let oriSum = 0;
+
+            for (let a = 0; a < 7; a++) {
+                const slotIdx = P2_ACTIVE_SLOTS[a];
+                const sl = GM_CORNER_SLOTS[slotIdx];
+                const piece = findAt(sl.x, sl.y, sl.z);
+                if (!piece) return { error: `ไม่พบชิ้นมุมตำแหน่งที่ ${slotIdx + 1}` };
+                const cols = sl.keys.map(k => colorMap[piece.faces[k]]);
+                if (cols.some(v => !v)) return { error: 'พบสีที่ไม่ถูกต้องบนชิ้นมุม 2×2' };
+
+                const ori = (cols[0] === 'U' || cols[0] === 'D') ? 0 : (cols[1] === 'U' || cols[1] === 'D') ? 1 : 2;
+                const c0 = cols[ori], c1 = cols[(ori + 1) % 3], c2 = cols[(ori + 2) % 3];
+                let matchSlot = -1;
+                for (let j = 0; j < 8; j++) {
+                    const tc = GM_CORNER_SLOTS[j].colors;
+                    if (tc[0] === c0 && tc[1] === c1 && tc[2] === c2) { matchSlot = j; break; }
+                }
+                const pieceIdx = matchSlot >= 0 ? P2_SLOT_TO_IDX[matchSlot] : -1;
+                if (pieceIdx < 0) {
+                    return { error: `มุม ${CORNER_META_TH[slotIdx].name} สลับด้านซ้าย-ขวาหรือมีชุดสีซ้ำกับมุมอ้างอิง DBL` };
+                }
+                if (seen[pieceIdx]) {
+                    return { error: 'พบชิ้นมุมสีซ้ำกัน กรุณาตรวจสีทั้ง 8 มุมอีกครั้งจ้า' };
+                }
+                seen[pieceIdx] = 1;
+                cp[a] = pieceIdx;
+                co[a] = ori;
+                oriSum += ori;
+            }
+
+            if (oriSum % 3 !== 0) {
+                return { error: 'ตรวจพบมุมบิดฝืนทางคณิตศาสตร์ (Corner Twist Parity)! บนรูบิคจริงมีมุมถูกบิดผิดทิศ 1 มุม กรุณากดตรวจจับมุมที่ผิดด้านล่างเพื่อแก้จ้า' };
+            }
+
+            return { stateId: p2Encode(cp, co) };
+        }
+
+        function p2TraceGoalTail(meetState) {
+            const tail = [];
+            let cur = meetState;
+            const cp = new Int8Array(7), co = new Int8Array(7);
+            const ncp = new Int8Array(7), nco = new Int8Array(7);
+            let guard = 0;
+            while (cur !== 0 && guard++ < 10) {
+                const m = P2_GOAL_MAP.get(cur);
+                if (m === undefined || m === 7) break;
+                tail.push(P2_MOVES[m]);
+                p2Decode(cur, cp, co);
+                p2ApplyMoveRaw(cp, co, m, ncp, nco);
+                cur = p2Encode(ncp, nco);
+            }
+            return tail;
+        }
+
+        function runPocket2x2Solver(origVCube) {
+            const t0 = performance.now();
+            ensurePocket2x2Tables();
+
+            const conv = vCube2x2ToStateId(origVCube);
+            if (conv.error) return { error: conv.error };
+            const startId = conv.stateId;
+            if (startId === 0) {
+                return { bestMoves: [], elapsedMs: Math.max(1, Math.round(performance.now() - t0)), method: 'optimal-2x2' };
+            }
+
+            // กรณีอยู่ในรัศมี 1..7 ขั้นจาก Goal
+            if (P2_GOAL_MAP.has(startId)) {
+                const moves = p2TraceGoalTail(startId);
+                return { bestMoves: moves, elapsedMs: Math.max(1, Math.round(performance.now() - t0)), method: 'optimal-2x2' };
+            }
+
+            // Forward BFS สูงสุด 7 ขั้นจนชน Goal Table (การันตีสั้นสุด 100% ทุกสถานะใน ≤ 14 ขั้น QTM!)
+            const visited = new Map();
+            visited.set(startId, { parent: -1, move: -1 });
+            let frontier = [startId];
+            const cp = new Int8Array(7), co = new Int8Array(7);
+            const ncp = new Int8Array(7), nco = new Int8Array(7);
+
+            for (let depth = 1; depth <= 7; depth++) {
+                const nextFrontier = [];
+                for (let fi = 0; fi < frontier.length; fi++) {
+                    const st = frontier[fi];
+                    const prevMove = visited.get(st).move;
+                    p2Decode(st, cp, co);
+                    for (let m = 0; m < 6; m++) {
+                        if (prevMove !== -1 && m === P2_INV[prevMove]) continue;
+                        p2ApplyMoveRaw(cp, co, m, ncp, nco);
+                        const nst = p2Encode(ncp, nco);
+                        if (P2_GOAL_MAP.has(nst)) {
+                            // เจอจุดบรรจบ! ประกอบเส้นทางหน้า + เส้นทางหลัง
+                            const head = [P2_MOVES[m]];
+                            let trace = st;
+                            while (trace !== startId) {
+                                const info = visited.get(trace);
+                                head.push(P2_MOVES[info.move]);
+                                trace = info.parent;
+                            }
+                            head.reverse();
+                            const tail = p2TraceGoalTail(nst);
+                            const bestMoves = head.concat(tail);
+                            return {
+                                bestMoves,
+                                elapsedMs: Math.max(1, Math.round(performance.now() - t0)),
+                                method: 'optimal-2x2'
+                            };
+                        }
+                        if (!visited.has(nst)) {
+                            visited.set(nst, { parent: st, move: m });
+                            nextFrontier.push(nst);
+                        }
+                    }
+                }
+                frontier = nextFrontier;
+            }
+            return { error: 'ไม่สามารถคำนวณเส้นทาง 2×2 ได้ กรุณาตรวจสีทั้ง 24 ช่องอีกครั้ง' };
+        }
+
+        function apply2x2SolutionToUI(vCube, res, modeLabel = '👑⚡ เหนือเซียน 2×2') {
+            grandmasterPlan = buildGrandmasterStepPlan(vCube, res.bestMoves, { method: 'optimal-bfs', elapsedMs: res.elapsedMs });
+            gmRoadmapExpanded = true;
+
+            isPaintMode = false;
+            clearBeginnerPlan();
+            solutionStack = res.bestMoves.slice().reverse();
+            solutionStages = grandmasterPlan.steps.map(st =>
+                `👑 2×2 ขั้นที่ ${st.index + 1}/${grandmasterPlan.total} • ${st.memorableName}`
+            ).reverse();
+            userHistory = [];
+            moveCount = 0;
+            hasScrambled = true;
+            updateCountersUI();
+            updateGrandmasterRoadmapUI();
+            updateBeginnerRoadmapUI();
+
+            switchTab('practice');
+            playSuccessSound();
+
+            const firstStep = grandmasterPlan.steps[0];
+            const nextMove = firstStep.move;
+            highlightHint(nextMove);
+
+            setTutorMessage(
+                `${modeLabel} วิเคราะห์สำเร็จ!`,
+                `ค้นพบเส้นทางสั้นสุดทางคณิตศาสตร์ (God's Algorithm) เพียง <b>${res.bestMoves.length} ขั้น</b> (ใช้เวลา ${res.elapsedMs}ms) • <b>ขั้นที่ 1: ${firstStep.memorableName} (${nextMove})</b>`,
+                '👑', `2×2 สั้นสุด ${res.bestMoves.length} ขั้น`
+            );
+        }
+
         function solvePaintedCubeGrandmaster() {
             if (isAnimating) return;
             const vCube = readVirtualCubeFrom3D();
@@ -6274,6 +6811,17 @@
 
             // หน่วง 30ms เพื่อให้หน้าจอแสดงข้อความ "กำลังคำนวณ" อย่างลื่นไหลก่อนเริ่มวิเคราะห์
             setTimeout(() => {
+                if (cubeSize === 2) {
+                    const res2 = runPocket2x2Solver(vCube);
+                    if (res2.error || !res2.bestMoves || res2.bestMoves.length === 0) {
+                        runCornerDiagnosticUI(true);
+                        setTutorMessage('ตรวจพบมุมหรือสี 2×2 ผิดปกติทางคณิตศาสตร์ 🚨', res2.error || 'กรุณาตรวจสอบสีทั้ง 24 ช่องอีกครั้งจ้า', '🛡️', 'พบจุดผิดปกติ');
+                        return;
+                    }
+                    apply2x2SolutionToUI(vCube, res2, '👑⚡ โหมดเหนือเซียน 2×2');
+                    return;
+                }
+
                 const gm = runGrandmasterSolver(vCube);
                 if (gm.error || !gm.bestMoves || gm.bestMoves.length === 0) {
                     runCornerDiagnosticUI(true);
@@ -6324,6 +6872,22 @@
 
         function optimizeCurrentCubeGrandmaster() {
             if (isAnimating) return;
+            if (cubeSize === 2) {
+                if (isAutoSolving) stopAutoSolve();
+                if (isCubeSolved()) {
+                    setTutorMessage('รูบิค 2×2 สมบูรณ์อยู่แล้วจ้า! ✨', 'ลองกดปุ่มสุ่มสี หรือไปที่แท็บ "🎨 แก้ของจริง" เพื่อระบาย/สแกน 2×2 ของจริงได้เลย!', '😄', 'เสร็จแล้ว!');
+                    return;
+                }
+                const vCube = readVirtualCubeFrom3D();
+                const res2 = runPocket2x2Solver(vCube);
+                if (res2.error || !res2.bestMoves || res2.bestMoves.length === 0) {
+                    runCornerDiagnosticUI(true);
+                    setTutorMessage('ไม่สามารถวิเคราะห์รูบิค 2×2 นี้ได้ 😅', res2.error || 'ลองรีเซ็ตแล้วเริ่มใหม่อีกทีนะจ๊ะ', '🤔', 'ลองใหม่');
+                    return;
+                }
+                apply2x2SolutionToUI(vCube, res2, '👑⚡ โหมดเหนือเซียน 2×2');
+                return;
+            }
             if (cubeSize !== 3) {
                 if (solutionStack.length > 0) {
                     showHint(true);
@@ -6428,13 +6992,20 @@
             if (isPaintMode) {
                 clearHintHighlight();
                 if (activeDrill) exitDrillMode(true);
+                if (cubeSize !== 2 && cubeSize !== 3) {
+                    setCubeSize(3);
+                }
+                syncRealModeUI();
                 updatePaintCountsUI();
-                if (badge) badge.textContent = '🖌️ แตะสติกเกอร์เพื่อระบายสี (ลากเพื่อหมุนดูรอบลูก)';
+                updateLiveCornerStatusPill();
+                if (badge) badge.textContent = `🖌️ แตะสติกเกอร์ ${cubeSize}×${cubeSize} เพื่อระบายสี (ลากพื้นดำเพื่อหมุนดูรอบลูก)`;
                 if (hud) hud.classList.add('hidden');
                 setTutorMessage(
-                    'โหมดแก้รูบิคของจริง (6 ด้าน) 🎨',
-                    'เลือกสีพู่กันด้านล่างแล้วแตะระบายบนลูกบาศก์ 3D ให้ตรงกับของจริง จากนั้นกดปุ่มเซียนได้เลย!',
-                    '🎨', 'โหมดระบายสี'
+                    `โหมดแก้รูบิคของจริง ${cubeSize}×${cubeSize} (6 ด้าน) 🎨`,
+                    cubeSize === 2
+                        ? 'ระบายสีทั้ง 24 ช่อง (หรือเปิดกล้องสแกน 2×2) ให้ตรงกับรูบิคจริง แล้วกดปุ่ม <b>👑⚡ เหนือเซียน</b> เพื่อหาวิธีแก้สั้นสุด ≤ 14 ขั้นได้เลย!'
+                        : 'เลือกสีพู่กันด้านล่างแล้วแตะระบายบนลูกบาศก์ 3D ให้ตรงกับของจริง จากนั้นกดปุ่มเซียนได้เลย!',
+                    '🎨', `แก้ของจริง ${cubeSize}×${cubeSize}`
                 );
             } else {
                 if (badge) badge.textContent = '👆 1–2 นิ้วปัด/บิดแกนรูบิค • ลากพื้นดำหมุนดู 3D';
@@ -6758,9 +7329,10 @@
             playPaintSound();
         }
 
-        // วิเคราะห์มุมทั้ง 8 มุมอย่างละเอียด + เช็ก Edge/Permutation Parity
+        // วิเคราะห์มุมทั้ง 8 มุมอย่างละเอียด (รองรับทั้ง 2×2 และ 3×3) + เช็ก Edge/Permutation Parity สำหรับ 3×3
         function analyzeWrongCorners(rawVCube) {
-            const norm = normalizeVCubeByCenters(rawVCube);
+            const is2 = rawVCube && rawVCube.length === 8;
+            const norm = is2 ? rawVCube : normalizeVCubeByCenters(rawVCube);
             if (!norm) {
                 return {
                     ok: false,
@@ -6771,8 +7343,13 @@
                 };
             }
 
+            const coordScale = is2 ? 0.5 : 1;
             const OPP = { U: 'D', D: 'U', F: 'B', B: 'F', R: 'L', L: 'R' };
-            const findAt = (x, y, z) => norm.find(c => c.x === x && c.y === y && c.z === z);
+            const findAt = (x, y, z) => norm.find(c =>
+                Math.abs(c.x - x * coordScale) < 0.05 &&
+                Math.abs(c.y - y * coordScale) < 0.05 &&
+                Math.abs(c.z - z * coordScale) < 0.05
+            );
 
             const issues = [];
             const flaggedSlots = new Set();
@@ -6956,9 +7533,9 @@
                 }
             }
 
-            // 6) โบนัส: ตรวจ Edge Flip / Permutation Parity เพิ่มเติมถ้ามุมทั้ง 8 ปกติแล้ว
+            // 6) โบนัส (เฉพาะ 3×3): ตรวจ Edge Flip / Permutation Parity เพิ่มเติมถ้ามุมทั้ง 8 ปกติแล้ว
             let nonCornerNote = '';
-            if (allCornersStructurallyValid && !twistError) {
+            if (!is2 && allCornersStructurallyValid && !twistError) {
                 const cb = vCubeToCubie(norm);
                 if (cb.error) {
                     nonCornerNote = cb.error;
@@ -6991,7 +7568,12 @@
             if (!sl) return;
 
             const vCube = readVirtualCubeFrom3D();
-            const piece = vCube.find(c => c.x === sl.x && c.y === sl.y && c.z === sl.z);
+            const coordScale = cubeSize === 2 ? 0.5 : 1;
+            const piece = vCube.find(c =>
+                Math.abs(c.x - sl.x * coordScale) < 0.05 &&
+                Math.abs(c.y - sl.y * coordScale) < 0.05 &&
+                Math.abs(c.z - sl.z * coordScale) < 0.05
+            );
             if (!piece) return;
 
             const [k0, k1, k2] = sl.keys;
@@ -7016,9 +7598,9 @@
                 newCols[b] = tmp;
             }
 
-            setCubieWorldFaceColor(sl.x, sl.y, sl.z, getWorldFaceNormalVec(k0), newCols[0]);
-            setCubieWorldFaceColor(sl.x, sl.y, sl.z, getWorldFaceNormalVec(k1), newCols[1]);
-            setCubieWorldFaceColor(sl.x, sl.y, sl.z, getWorldFaceNormalVec(k2), newCols[2]);
+            setCubieWorldFaceColor(sl.x * coordScale, sl.y * coordScale, sl.z * coordScale, getWorldFaceNormalVec(k0), newCols[0]);
+            setCubieWorldFaceColor(sl.x * coordScale, sl.y * coordScale, sl.z * coordScale, getWorldFaceNormalVec(k1), newCols[1]);
+            setCubieWorldFaceColor(sl.x * coordScale, sl.y * coordScale, sl.z * coordScale, getWorldFaceNormalVec(k2), newCols[2]);
 
             updatePaintCountsUI();
             playSuccessSound();
@@ -7325,6 +7907,22 @@
 
         function startBeginnerStep1to7Mode() {
             if (isAnimating) return;
+            if (cubeSize === 2) {
+                if (isAutoSolving) stopAutoSolve();
+                if (isCubeSolved()) {
+                    setTutorMessage('รูบิค 2×2 สมบูรณ์แล้วจ้า! 📘', 'ลองกดปุ่ม <b>🎲 หมุนสับ</b> หรือไปที่แท็บ <b>🎨 แก้ของจริง</b> เพื่อแก้รูบิค 2×2 ของจริงได้เลย!', '📘', 'พร้อมสอน 2×2');
+                    return;
+                }
+                const vCube = readVirtualCubeFrom3D();
+                const res2 = runPocket2x2Solver(vCube);
+                if (res2.error || !res2.bestMoves || res2.bestMoves.length === 0) {
+                    runCornerDiagnosticUI(true);
+                    setTutorMessage('ตรวจพบสีหรือมุม 2×2 ผิดปกติ 🚨', res2.error || 'กรุณาตรวจมุมที่ผิดก่อนจ้า', '🛡️', 'ตรวจมุมผิด');
+                    return;
+                }
+                apply2x2SolutionToUI(vCube, res2, '📘 ฝึกแก้ 2×2 ทีละขั้น');
+                return;
+            }
             if (cubeSize !== 3) {
                 setTutorMessage(
                     `โหมดพื้นฐาน Step 1–7 ออกแบบสำหรับรูบิค 3×3 จ้า 📘`,
@@ -7433,11 +8031,16 @@
             moveCount = 0;
             hasScrambled = false;
 
-            if (isPaintMode && n !== 3) {
+            if (isPaintMode && n !== 2 && n !== 3) {
                 switchTab('practice');
             }
 
             buildRubiksCube();
+            if (isPaintMode && (n === 2 || n === 3)) {
+                syncRealModeUI();
+                updatePaintCountsUI();
+                updateLiveCornerStatusPill();
+            }
             updateCountersUI();
             playPaintSound();
 
